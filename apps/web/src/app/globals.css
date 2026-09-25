@@ -1,1 +1,203 @@
 @import "tailwindcss";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/bricolage-grotesque";
+
+/* The shared component kit lives outside this app; tell Tailwind to scan it. */
+@source "../../../../packages/ui/src";
+
+/*
+ * Design tokens. Light is the default; dark follows the OS unless the user picks one (data-theme on <html>).
+ * Palette is taken from the setting: spruce (the brand, deep teal-green), sea blue, granite greys, and a
+ * pink-granite rose used only in charts.
+ */
+:root {
+  --paper: #eef2f4;
+  --surface: #ffffff;
+  --surface-2: #f5f7f9;
+  --ink: #17212b;
+  --ink-2: #44525f;
+  --ink-3: #5b6874;
+  --line: #d9e0e5;
+  --line-strong: #b4c0ca;
+
+  --brand: #0e5a52;
+  --brand-strong: #0a443e;
+  --brand-ink: #ffffff;
+  --brand-soft: #dcefeb;
+  --brand-text: #0a4a43;
+
+  --sea: #2a64a8;
+  --sea-soft: #e0ebf7;
+  --sea-text: #1d4c82;
+
+  --ok: #1f7a4d;
+  --ok-soft: #dff2e7;
+  --ok-text: #14633b;
+  --warn: #b27500;
+  --warn-soft: #fbefd3;
+  --warn-text: #7c5100;
+  --danger: #b03030;
+  --danger-soft: #fae3e3;
+  --danger-text: #922424;
+
+  --chart-1: #0e7a6e;
+  --chart-2: #2a64a8;
+  --chart-3: #c48a12;
+  --chart-4: #b4566b;
+  --chart-5: #6b7a86;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e151b;
+    --surface: #16202a;
+    --surface-2: #1b2733;
+    --ink: #e7edf2;
+    --ink-2: #b6c2cd;
+    --ink-3: #93a1ae;
+    --line: #2a3744;
+    --line-strong: #3d4d5c;
+    --brand: #4fb3a5;
+    --brand-strong: #6cc5b8;
+    --brand-ink: #06201d;
+    --brand-soft: #123a36;
+    --brand-text: #8fd6cb;
+    --sea: #79adea;
+    --sea-soft: #173250;
+    --sea-text: #a9cbf2;
+    --ok: #55c08a;
+    --ok-soft: #123a28;
+    --ok-text: #8fdcb2;
+    --warn: #e0a93a;
+    --warn-soft: #3d2f0d;
+    --warn-text: #f0c872;
+    --danger: #e07575;
+    --danger-soft: #402020;
+    --danger-text: #f2a3a3;
+    --chart-1: #4fb3a5;
+    --chart-2: #79adea;
+    --chart-3: #e0a93a;
+    --chart-4: #e28aa0;
+    --chart-5: #94a3b0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e151b;
+  --surface: #16202a;
+  --surface-2: #1b2733;
+  --ink: #e7edf2;
+  --ink-2: #b6c2cd;
+  --ink-3: #93a1ae;
+  --line: #2a3744;
+  --line-strong: #3d4d5c;
+  --brand: #4fb3a5;
+  --brand-strong: #6cc5b8;
+  --brand-ink: #06201d;
+  --brand-soft: #123a36;
+  --brand-text: #8fd6cb;
+  --sea: #79adea;
+  --sea-soft: #173250;
+  --sea-text: #a9cbf2;
+  --ok: #55c08a;
+  --ok-soft: #123a28;
+  --ok-text: #8fdcb2;
+  --warn: #e0a93a;
+  --warn-soft: #3d2f0d;
+  --warn-text: #f0c872;
+  --danger: #e07575;
+  --danger-soft: #402020;
+  --danger-text: #f2a3a3;
+  --chart-1: #4fb3a5;
+  --chart-2: #79adea;
+  --chart-3: #e0a93a;
+  --chart-4: #e28aa0;
+  --chart-5: #94a3b0;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-text: var(--brand-text);
+  --color-sea: var(--sea);
+  --color-sea-soft: var(--sea-soft);
+  --color-sea-text: var(--sea-text);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-text: var(--ok-text);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-text: var(--warn-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Bricolage Grotesque Variable", "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--ink);
+  }
+  a {
+    color: inherit;
+  }
+  :focus-visible {
+    outline-color: var(--brand);
+  }
+}
+
+@layer components {
+  .prose-link {
+    color: var(--brand-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prose-link:hover {
+    color: var(--brand-strong);
+  }
+}
+
+/* Motion only where a person's action caused it; respect the OS setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+dialog::backdrop {
+  backdrop-filter: blur(2px);
+}

@@ -3,7 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "AcadiaSphere", template: "%s · AcadiaSphere" },
-  description: "Academic support, assessments, grievances and placement readiness for Bengal Institute of Technology.",
+  description:
+    "Academic support, assessments, grievances and placement readiness for Bengal Institute of Technology.",
   robots: { index: false, follow: false },
 };
 
