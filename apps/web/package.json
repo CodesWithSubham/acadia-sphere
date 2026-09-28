@@ -10,6 +10,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@acadia/types": "workspace:*",
     "@acadia/ui": "workspace:*",
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",
     "@fontsource-variable/public-sans": "^5.2.0",

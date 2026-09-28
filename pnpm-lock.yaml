@@ -178,6 +178,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@acadia/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@acadia/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -224,6 +227,8 @@ importers:
       typescript:
         specifier: ^5
         version: 5.9.3
+
+  packages/types: {}
 
   packages/ui:
     dependencies:
