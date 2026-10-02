@@ -19,7 +19,8 @@ export class ApiError extends Error {
     const out: Record<string, string> = {};
     if (Array.isArray(this.details))
       for (const d of this.details as { field?: string; message?: string }[])
-        if (d?.field && d.message && !(d.field in out)) out[d.field] = d.message;
+        if (d?.field && d.message && !(d.field in out))
+          out[d.field] = d.message;
     return out;
   }
 }
@@ -46,7 +47,12 @@ export const UNAUTHENTICATED_EVENT = "acadia:unauthenticated";
 export async function request<T>(
   method: string,
   path: string,
-  opts: { body?: unknown; form?: FormData; query?: Query; signal?: AbortSignal } = {},
+  opts: {
+    body?: unknown;
+    form?: FormData;
+    query?: Query;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<ApiResult<T>> {
   const url = withQuery(`/api/v1${path}`, opts.query);
   const init: RequestInit = {
@@ -58,7 +64,8 @@ export async function request<T>(
   if (opts.form) init.body = opts.form;
   else if (opts.body !== undefined) {
     init.body = JSON.stringify(opts.body);
-    (init.headers as Record<string, string>)["content-type"] = "application/json";
+    (init.headers as Record<string, string>)["content-type"] =
+      "application/json";
   }
   let res: Response;
   try {
@@ -106,16 +113,23 @@ export async function request<T>(
 
 export const api = {
   get: <T>(path: string, query?: Query, signal?: AbortSignal) =>
-    request<T>("GET", path, { ...(query ? { query } : {}), ...(signal ? { signal } : {}) }),
-  post: <T>(path: string, body?: unknown) => request<T>("POST", path, { body: body ?? {} }),
-  put: <T>(path: string, body?: unknown) => request<T>("PUT", path, { body: body ?? {} }),
-  patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, { body: body ?? {} }),
+    request<T>("GET", path, {
+      ...(query ? { query } : {}),
+      ...(signal ? { signal } : {}),
+    }),
+  post: <T>(path: string, body?: unknown) =>
+    request<T>("POST", path, { body: body ?? {} }),
+  put: <T>(path: string, body?: unknown) =>
+    request<T>("PUT", path, { body: body ?? {} }),
+  patch: <T>(path: string, body?: unknown) =>
+    request<T>("PATCH", path, { body: body ?? {} }),
   del: <T>(path: string, body?: unknown) =>
     request<T>("DELETE", path, body === undefined ? {} : { body }),
-  upload: <T>(path: string, form: FormData) => request<T>("POST", path, { form }),
+  upload: <T>(path: string, form: FormData) =>
+    request<T>("POST", path, { form }),
 };
 
-// -------------------------------------------------------------------- hooks
+// hooks
 export interface Loaded<T> {
   data: T | undefined;
   meta: PageMeta | undefined;
@@ -167,7 +181,10 @@ export function useApi<T>(
         if ((err as Error).name === "AbortError") return;
         setState({
           key,
-          error: err instanceof ApiError ? err : new ApiError(0, "ERROR", "Something went wrong."),
+          error:
+            err instanceof ApiError
+              ? err
+              : new ApiError(0, "ERROR", "Something went wrong."),
         });
       })
       .finally(() => {
@@ -187,12 +204,17 @@ export function useApi<T>(
     loading: key !== null && !current,
     refreshing,
     reload: useCallback(() => setTick((t) => t + 1), []),
-    set: useCallback((next: T) => setState((s) => ({ ...s, key: s.key, data: next })), []),
+    set: useCallback(
+      (next: T) => setState((s) => ({ ...s, key: s.key, data: next })),
+      [],
+    ),
   };
 }
 
 /** Runs one action at a time and tracks its state, so buttons can show progress and forms can show the error. */
-export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
+export function useAction<A extends unknown[], R>(
+  fn: (...args: A) => Promise<R>,
+) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | undefined>();
   const run = useCallback(
@@ -205,7 +227,11 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
         setError(
           err instanceof ApiError
             ? err
-            : new ApiError(0, "ERROR", (err as Error).message || "Something went wrong."),
+            : new ApiError(
+                0,
+                "ERROR",
+                (err as Error).message || "Something went wrong.",
+              ),
         );
         return undefined;
       } finally {
