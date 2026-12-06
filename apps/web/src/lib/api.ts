@@ -162,13 +162,17 @@ export function useApi<T>(
   const [refreshing, setRefreshing] = useState(false);
   const dataRef = useRef<T | undefined>(undefined);
   const pollRef = useRef(opts.pollMs);
-  pollRef.current = opts.pollMs;
+  useEffect(() => {
+    pollRef.current = opts.pollMs;
+  });
 
   useEffect(() => {
     if (key === null) return;
     const ctrl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    setRefreshing(true);
+    Promise.resolve().then(() => {
+      if (!ctrl.signal.aborted) setRefreshing(true);
+    });
     request<T>("GET", key, { signal: ctrl.signal })
       .then((r) => {
         dataRef.current = r.data;

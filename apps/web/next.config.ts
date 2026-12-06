@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 /** Where the Express API listens. Server-side only: the browser never learns this address. */
-const API_ORIGIN = (process.env.API_ORIGIN ?? "http://localhost:4000").replace(/\/$/, "");
+const API_ORIGIN = (process.env.API_ORIGIN ?? "http://localhost:4000").replace(
+  /\/$/,
+  "",
+);
 const dev = process.env.NODE_ENV !== "production";
 
 /**
@@ -41,7 +44,10 @@ const config: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
         ],
       },
     ];
