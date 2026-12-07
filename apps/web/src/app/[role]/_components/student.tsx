@@ -1,23 +1,10 @@
 "use client";
 
-import {
-  Badge,
-  buttonClasses,
-  Card,
-  CardBody,
-  CardHeader,
-  EmptyState,
-  OrbitRings,
-  Stat,
-} from "@acadia/ui";
+import { Badge, buttonClasses, Card, CardBody, CardHeader, EmptyState, OrbitRings, Stat } from "@acadia/ui";
 import Link from "next/link";
 import { Async, CardSkeleton, StatusBadge } from "@/components/common";
+import { useMyAnalyticsQuery, useTwinOverviewQuery } from "@/hooks/queries";
 import { fmtNum, fmtPct } from "@/lib/format";
-import {
-  MOCK_MY_ANALYTICS,
-  MOCK_TWIN_OVERVIEW,
-  mockLoaded,
-} from "@/lib/mock-data";
 import { roleHome } from "@/lib/roles";
 import { useSession } from "@/lib/session";
 
@@ -29,11 +16,7 @@ interface Risk {
   recommendation: string;
 }
 interface TwinOverview {
-  term: {
-    academicSession: string;
-    semesterNumber: number;
-    subjectCount: number;
-  } | null;
+  term: { academicSession: string; semesterNumber: number; subjectCount: number } | null;
   academics: {
     cgpa: number | null;
     backlogs: number;
@@ -75,10 +58,8 @@ const greeting = () => {
 export function StudentDashboard() {
   const { user } = useSession();
   const home = roleHome(user.role);
-  // TODO: <Fetch live student overview via useApi<TwinOverview>("/twin/overview")>
-  const twin = mockLoaded<TwinOverview>(MOCK_TWIN_OVERVIEW);
-  // TODO: <Fetch live personal analytics via useApi<MyAnalytics>("/analytics/me")>
-  const mine = mockLoaded<MyAnalytics>(MOCK_MY_ANALYTICS);
+  const twin = useTwinOverviewQuery<TwinOverview>();
+  const mine = useMyAnalyticsQuery<MyAnalytics>();
 
   return (
     <>
@@ -88,9 +69,7 @@ export function StudentDashboard() {
         </h1>
         <p className="mt-1.5 text-[15px] text-ink-2">
           {user.course?.name ?? "Your course"}
-          {twin.data?.term
-            ? `, semester ${twin.data.term.semesterNumber} of ${twin.data.term.academicSession}`
-            : ""}
+          {twin.data?.term ? `, semester ${twin.data.term.semesterNumber} of ${twin.data.term.academicSession}` : ""}
         </p>
       </div>
 
@@ -100,32 +79,20 @@ export function StudentDashboard() {
             title="Where you stand"
             description="Each ring is calculated from your recorded results and attendance, with its own scale."
             actions={
-              <Link
-                href={`${home}/twin`}
-                className={buttonClasses("secondary", "sm")}
-              >
+              <Link href={`${home}/twin`} className={buttonClasses("secondary", "sm")}>
                 Open Digital Twin
               </Link>
             }
           />
           <CardBody>
-            <Async
-              state={twin}
-              skeleton={<div className="h-56" aria-busy="true" />}
-            >
+            <Async state={twin} skeleton={<div className="h-56" aria-busy="true" />}>
               {(t) => (
                 <OrbitRings
                   rings={[
                     {
                       label: "Attendance",
-                      fraction:
-                        t.attendance.overall?.percent != null
-                          ? t.attendance.overall.percent / 100
-                          : null,
-                      display:
-                        t.attendance.overall?.percent != null
-                          ? fmtPct(t.attendance.overall.percent, 1)
-                          : "—",
+                      fraction: t.attendance.overall?.percent != null ? t.attendance.overall.percent / 100 : null,
+                      display: t.attendance.overall?.percent != null ? fmtPct(t.attendance.overall.percent, 1) : "—",
                       detail: t.attendance.overall
                         ? t.attendance.overall.status === "shortage"
                           ? `Below the ${t.attendance.thresholdPercent}% requirement`
@@ -134,8 +101,7 @@ export function StudentDashboard() {
                     },
                     {
                       label: "CGPA",
-                      fraction:
-                        t.academics.cgpa != null ? t.academics.cgpa / 10 : null,
+                      fraction: t.academics.cgpa != null ? t.academics.cgpa / 10 : null,
                       display: fmtNum(t.academics.cgpa, 2),
                       detail:
                         t.academics.backlogs > 0
@@ -173,15 +139,10 @@ export function StudentDashboard() {
                   {t.risks.top.map((r, i) => (
                     <li key={i} className="px-5 py-3.5">
                       <div className="flex items-center gap-2">
-                        <StatusBadge
-                          status={r.level}
-                          label={`${r.level[0]!.toUpperCase()}${r.level.slice(1)}`}
-                        />
+                        <StatusBadge status={r.level} label={`${r.level[0]!.toUpperCase()}${r.level.slice(1)}`} />
                         <p className="text-sm font-medium">{r.title}</p>
                       </div>
-                      <p className="mt-1 text-[13px] text-ink-2">
-                        {r.recommendation}
-                      </p>
+                      <p className="mt-1 text-[13px] text-ink-2">{r.recommendation}</p>
                     </li>
                   ))}
                   {t.risks.count > t.risks.top.length ? (
@@ -203,10 +164,7 @@ export function StudentDashboard() {
           <CardHeader
             title="Practice"
             actions={
-              <Link
-                href={`${home}/assessments`}
-                className="prose-link text-[13px]"
-              >
+              <Link href={`${home}/assessments`} className="prose-link text-[13px]">
                 Open
               </Link>
             }
@@ -216,11 +174,7 @@ export function StudentDashboard() {
               {(m) => (
                 <Stat
                   label="Average score"
-                  value={
-                    m.assessments.averagePercent != null
-                      ? fmtPct(m.assessments.averagePercent, 0)
-                      : "—"
-                  }
+                  value={m.assessments.averagePercent != null ? fmtPct(m.assessments.averagePercent, 0) : "—"}
                   hint={
                     m.assessments.attempts > 0
                       ? `${m.assessments.attempts} submitted attempt${m.assessments.attempts > 1 ? "s" : ""}`
@@ -235,10 +189,7 @@ export function StudentDashboard() {
           <CardHeader
             title="Grievances"
             actions={
-              <Link
-                href={`${home}/grievances`}
-                className="prose-link text-[13px]"
-              >
+              <Link href={`${home}/grievances`} className="prose-link text-[13px]">
                 Open
               </Link>
             }
@@ -290,24 +241,17 @@ export function StudentDashboard() {
               <EmptyState
                 title="No weak topics yet"
                 action={
-                  <Link
-                    href={`${home}/assessments`}
-                    className={buttonClasses("primary", "sm")}
-                  >
+                  <Link href={`${home}/assessments`} className={buttonClasses("primary", "sm")}>
                     Take a practice quiz
                   </Link>
                 }
               >
-                Once you submit a practice quiz, the topics you miss most show
-                up here with revision suggestions.
+                Once you submit a practice quiz, the topics you miss most show up here with revision suggestions.
               </EmptyState>
             ) : (
               <ul className="divide-y divide-line">
                 {m.assessments.weakestTopics.map((w, i) => (
-                  <li
-                    key={i}
-                    className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
-                  >
+                  <li key={i} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                     <span>{w.topic}</span>
                     <Badge tone={w.latest < 40 ? "danger" : "warn"}>
                       {fmtPct(w.latest, 0)} on your last attempt

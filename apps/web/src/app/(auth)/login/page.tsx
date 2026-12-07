@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthShell } from "@/components/auth-shell";
+import { usePublicConfigQuery } from "@/hooks/queries";
 
 const URL_ERRORS: Record<string, string> = {
   invalid_token:
@@ -30,8 +31,8 @@ function LoginForm() {
   );
   const [unverified] = useState(false);
   const [resent, setResent] = useState(false);
-  // TODO: <Fetch GET /api/v1/public-config to determine whether googleSignIn is enabled>
-  const google = false;
+  const publicConfig = usePublicConfigQuery();
+  const google = publicConfig.data?.googleSignIn ?? false;
 
   async function submit(e: React.SubmitEvent) {
     e.preventDefault();

@@ -1,7 +1,7 @@
 "use client";
 
 import type { UserRole } from "@acadia/types";
-import { Badge, Button, Skeleton, useToast } from "@acadia/ui";
+import { Badge, Button, Skeleton } from "@acadia/ui";
 import { cn } from "cn";
 import {
   Bell,
@@ -31,10 +31,16 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+  useNotificationsQuery,
+  type NotificationItem,
+} from "@/hooks/queries";
 import { timeAgo } from "@/lib/format";
-import { MOCK_NOTIFICATIONS, type NotificationItem } from "@/lib/mock-data";
 import { navItems, resolveLink, ROLE_LABEL, roleHome } from "@/lib/roles";
 import { useSession } from "@/lib/session";
+import { useUIStore } from "@/stores";
 import { Wordmark } from "./logo";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -57,47 +63,28 @@ const ICONS: Record<string, LucideIcon> = {
 
 const GROUPS: { label: string; keys: string[] }[] = [
   { label: "Overview", keys: ["dashboard", "twin"] },
-  {
-    label: "Learning",
-    keys: ["copilot", "documents", "knowledge", "assessments", "diagnostics"],
-  },
+  { label: "Learning", keys: ["copilot", "documents", "knowledge", "assessments", "diagnostics"] },
   { label: "Campus", keys: ["grievances", "placement", "students"] },
-  {
-    label: "Administration",
-    keys: ["users", "academics", "settings", "jobs", "audit"],
-  },
+  { label: "Administration", keys: ["users", "academics", "settings", "jobs", "audit"] },
 ];
 
-function Sidebar({
-  role,
-  onNavigate,
-}: {
-  role: UserRole;
-  onNavigate?: () => void;
-}) {
+function Sidebar({ role, onNavigate }: { role: UserRole; onNavigate?: () => void }) {
   const pathname = usePathname();
   const items = navItems(role);
   const home = roleHome(role);
   return (
-    <nav
-      aria-label="Main"
-      className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4"
-    >
+    <nav aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
       {GROUPS.map((g) => {
         const list = items.filter((i) => g.keys.includes(i.key));
         if (list.length === 0) return null;
         return (
           <div key={g.label}>
-            <p className="px-3 pb-1.5 text-xs font-medium text-ink-3">
-              {g.label}
-            </p>
+            <p className="px-3 pb-1.5 text-xs font-medium text-ink-3">{g.label}</p>
             <ul className="flex flex-col gap-0.5">
               {list.map((i) => {
                 const Icon = ICONS[i.key] ?? BookOpenText;
                 const active =
-                  i.href === home
-                    ? pathname === home
-                    : pathname === i.href || pathname.startsWith(`${i.href}/`);
+                  i.href === home ? pathname === home : pathname === i.href || pathname.startsWith(`${i.href}/`);
                 return (
                   <li key={i.key}>
                     <Link
@@ -111,11 +98,7 @@ function Sidebar({
                           : "text-ink-2 hover:bg-surface-2 hover:text-ink",
                       )}
                     >
-                      <Icon
-                        size={17}
-                        aria-hidden
-                        strokeWidth={active ? 2.2 : 1.8}
-                      />
+                      <Icon size={17} aria-hidden strokeWidth={active ? 2.2 : 1.8} />
                       {i.label}
                     </Link>
                   </li>
@@ -129,22 +112,22 @@ function Sidebar({
   );
 }
 
-// notifications
+// ----------------------------------------------------------- notifications
 function NotificationBell() {
   const { user } = useSession();
   const router = useRouter();
-  const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const open = useUIStore((s) => s.notificationsOpen);
+  const setOpen = useUIStore((s) => s.setNotificationsOpen);
+  const toggleOpen = useUIStore((s) => s.toggleNotifications);
   const box = useRef<HTMLDivElement>(null);
-  // TODO: <Fetch notifications feed from GET /api/v1/notifications?pageSize=10>
-  const [items, setItems] = useState<NotificationItem[]>(MOCK_NOTIFICATIONS);
-  const loading = false;
-  const unread = items.filter((n) => !n.read).length;
+  const feed = useNotificationsQuery({ pageSize: 10 });
+  const markRead = useMarkNotificationReadMutation();
+  const markAllRead = useMarkAllNotificationsReadMutation();
+  const unread = feed.data?.unreadCount ?? 0;
 
   useEffect(() => {
     if (!open) return;
-    const away = (e: MouseEvent) =>
-      !box.current?.contains(e.target as Node) && setOpen(false);
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
@@ -152,24 +135,16 @@ function NotificationBell() {
       document.removeEventListener("mousedown", away);
       document.removeEventListener("keydown", esc);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
-  function openItem(n: NotificationItem) {
+  async function openItem(n: NotificationItem) {
     setOpen(false);
-    if (!n.read) {
-      // TODO: <Mark notification read via POST /api/v1/notifications/${n.id}/read>
-      setItems((prev) =>
-        prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
-      );
-    }
+    if (!n.read) await markRead.run(n.id);
     const target = resolveLink(n.link, user.role);
     if (target) router.push(target);
   }
-
-  function readAll() {
-    // TODO: <Mark all notifications read via POST /api/v1/notifications/read-all>
-    setItems((prev) => prev.map((x) => ({ ...x, read: true })));
-    toast.info("TODO: <Persist mark all notifications read>");
+  async function readAll() {
+    await markAllRead.run();
   }
 
   return (
@@ -177,14 +152,12 @@ function NotificationBell() {
       <button
         type="button"
         onClick={() => {
-          // TODO: <Refresh notifications feed on open>
-          setOpen((o) => !o);
+          toggleOpen();
+          feed.reload();
         }}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={
-          unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
-        }
+        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         className="relative grid h-9 w-9 place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
       >
         <Bell size={18} aria-hidden />
@@ -201,63 +174,40 @@ function NotificationBell() {
           className="absolute right-0 z-40 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-lg border border-line bg-surface shadow-xl"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="font-display text-[15px] font-semibold">
-              Notifications
-            </h2>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={readAll}
-              disabled={unread === 0}
-            >
+            <h2 className="font-display text-[15px] font-semibold">Notifications</h2>
+            <Button size="sm" variant="ghost" onClick={readAll} disabled={unread === 0}>
               Mark all read
             </Button>
           </div>
-          <ul className="max-h-104 overflow-y-auto">
-            {loading ? (
+          <ul className="max-h-[26rem] overflow-y-auto">
+            {feed.loading ? (
               <li className="p-4">
                 <Skeleton className="h-10" />
               </li>
-            ) : items.length > 0 ? (
-              items.map((n) => (
+            ) : feed.data && feed.data.items.length > 0 ? (
+              feed.data.items.map((n) => (
                 <li key={n.id} className="border-b border-line last:border-0">
                   <button
                     type="button"
                     onClick={() => openItem(n)}
-                    className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                    className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand"
                   >
                     <span
                       aria-hidden
-                      className={cn(
-                        "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                        n.read ? "bg-transparent" : "bg-brand",
-                      )}
+                      className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-brand")}
                     />
                     <span className="min-w-0 flex-1">
-                      <span
-                        className={cn(
-                          "block text-sm",
-                          n.read ? "text-ink-2" : "font-medium text-ink",
-                        )}
-                      >
+                      <span className={cn("block text-sm", n.read ? "text-ink-2" : "font-medium text-ink")}>
                         {n.title}
                       </span>
-                      {n.body ? (
-                        <span className="mt-0.5 line-clamp-2 block text-[13px] text-ink-3">
-                          {n.body}
-                        </span>
-                      ) : null}
-                      <span className="mt-1 block text-xs text-ink-3">
-                        {timeAgo(n.createdAt)}
-                      </span>
+                      {n.body ? <span className="mt-0.5 line-clamp-2 block text-[13px] text-ink-3">{n.body}</span> : null}
+                      <span className="mt-1 block text-xs text-ink-3">{timeAgo(n.createdAt)}</span>
                     </span>
                   </button>
                 </li>
               ))
             ) : (
-              <li className="px-4 py-8 text-center text-sm text-ink-3">
-                You’re all caught up.
-              </li>
+              <li className="px-4 py-8 text-center text-sm text-ink-3">You’re all caught up.</li>
             )}
           </ul>
         </div>
@@ -266,7 +216,7 @@ function NotificationBell() {
   );
 }
 
-// user menu
+// -------------------------------------------------------------- user menu
 type Theme = "system" | "light" | "dark";
 function applyTheme(t: Theme) {
   if (t === "system") document.documentElement.removeAttribute("data-theme");
@@ -297,8 +247,7 @@ function UserMenu() {
 
   useEffect(() => {
     if (!open) return;
-    const away = (e: MouseEvent) =>
-      !box.current?.contains(e.target as Node) && setOpen(false);
+    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
@@ -315,8 +264,7 @@ function UserMenu() {
     .join("")
     .toUpperCase();
   const cycle = () => {
-    const next: Theme =
-      theme === "system" ? "light" : theme === "light" ? "dark" : "system";
+    const next: Theme = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
     setTheme(next);
     applyTheme(next);
   };
@@ -338,12 +286,8 @@ function UserMenu() {
           {initials}
         </span>
         <span className="hidden text-left leading-tight sm:block">
-          <span className="block text-[13px] font-medium text-ink">
-            {user.name}
-          </span>
-          <span className="block text-xs text-ink-3">
-            {ROLE_LABEL[user.role]}
-          </span>
+          <span className="block text-[13px] font-medium text-ink">{user.name}</span>
+          <span className="block text-xs text-ink-3">{ROLE_LABEL[user.role]}</span>
         </span>
       </button>
       {open ? (
@@ -373,8 +317,7 @@ function UserMenu() {
             onClick={cycle}
             className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-ink hover:bg-surface-2"
           >
-            <History size={16} aria-hidden /> Theme:{" "}
-            {theme === "system" ? "match device" : theme}
+            <History size={16} aria-hidden /> Theme: {theme === "system" ? "match device" : theme}
           </button>
           <button
             role="menuitem"
@@ -393,17 +336,23 @@ function UserMenu() {
   );
 }
 
-// shell
+// ------------------------------------------------------------------ shell
 export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useSession();
-  const [drawer, setDrawer] = useState(false);
+  const pathname = usePathname();
+  const drawer = useUIStore((s) => s.mobileNavOpen);
+  const setDrawer = useUIStore((s) => s.setMobileNavOpen);
+  const closeOverlays = useUIStore((s) => s.closeOverlays);
 
+  useEffect(() => {
+    closeOverlays();
+  }, [pathname, closeOverlays]);
   useEffect(() => {
     if (!drawer) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
-  }, [drawer]);
+  }, [drawer, setDrawer]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
@@ -462,10 +411,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <main
-          id="main"
-          className="mx-auto w-full max-w-295 px-4 py-7 sm:px-6 lg:px-8 lg:py-9"
-        >
+        <main id="main" className="mx-auto w-full max-w-[1180px] px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
           {children}
         </main>
       </div>
