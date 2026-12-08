@@ -1,5 +1,6 @@
 "use client";
 
+import type { api } from "@/lib/api";
 import {
   MOCK_ADMIN_INSTITUTION,
   MOCK_ADMIN_JOBS,
@@ -8,7 +9,23 @@ import {
   MOCK_SUBJECT_ANALYTICS,
 } from "@/lib/mock-data";
 import { queryKeys } from "@/lib/query-keys";
-import { useMockQuery, type QueryParams } from "./base";
+import { useApiMutation, useApiQuery, useMockQuery, type QueryParams } from "./base";
+
+export function useUsersQuery<T = unknown[]>(params?: QueryParams, enabled = true) {
+  return useApiQuery<T>(
+    queryKeys.admin.users(params),
+    enabled ? "/users" : null,
+    params,
+  );
+}
+
+export function useAdminMutation<TData = unknown, TVariables = void>(
+  fn: (variables: TVariables) => ReturnType<typeof api.post<TData>>,
+) {
+  return useApiMutation<TData, TVariables>(fn, {
+    invalidate: [queryKeys.admin.all],
+  });
+}
 
 export function useAdminJobsQuery<T = unknown>(params?: QueryParams) {
   // TODO: <Fetch admin jobs from GET /api/v1/admin/jobs>

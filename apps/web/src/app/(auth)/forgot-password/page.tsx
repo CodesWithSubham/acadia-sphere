@@ -1,22 +1,26 @@
 "use client";
 
-import { Alert, Button, Input, useToast } from "@acadia/ui";
+import { Alert, Button, Input } from "@acadia/ui";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/auth-shell";
+import { authClient } from "@/lib/auth-client";
 
 export default function ForgotPasswordPage() {
-  const toast = useToast();
   const [email, setEmail] = useState("");
-  const [busy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  async function submit(e: React.SubmitEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    // TODO: <Request reset link via authClient.requestPasswordReset({ email: email.trim(), redirectTo: "/reset-password" })>
-    toast.info("TODO: <Implement forgot password request>");
-    setSent(true);
+    setBusy(true);
+    setError(null);
+    const { error: err } = await authClient.requestPasswordReset({ email: email.trim(), redirectTo: "/reset-password" });
+    setBusy(false);
+    // The response never reveals whether the address has an account: only transport-level problems are shown.
+    if (err && err.status === 429) setError("Too many requests. Wait a minute and try again.");
+    else setSent(true);
   }
 
   return (
@@ -36,14 +40,7 @@ export default function ForgotPasswordPage() {
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           {error ? <Alert tone="danger">{error}</Alert> : null}
-          <Input
-            label="Email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+          <Input label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <Button type="submit" loading={busy} disabled={!email}>
             Send reset link
           </Button>

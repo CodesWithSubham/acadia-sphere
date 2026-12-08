@@ -8,16 +8,19 @@ AcadiaSphere is a Turborepo monorepo combining a role-aware Next.js frontend wit
 
 ## Current Project Status
 
-> **Active Development:** The repository currently provides the **frontend UI** (with mock data and `TODO: <>` stubs on actions) alongside **runnable initial shells** for the backend services:
+> **Active Development:** The repository currently provides the **frontend UI** (with real **Better Auth + RBAC** wiring and `TODO: <>` stubs on unimplemented domain features) alongside the **Express Auth/Permissions API** and **runnable shells** for worker and ML services:
 
 | App / Package | Name | Status | Details |
 | --- | --- | --- | --- |
-| `apps/web` | `web` | **Frontend UI ready** | Auth pages, `AppShell`, 4 role dashboards (`/student`, `/faculty`, `/admin`, `/officer`), and `/[role]/profile` backed by TanStack Query + Zustand + mock data (`TODO:` on API/auth actions) |
-| `apps/api` | `@acadia/api` | **Initial shell** | Minimal Express 5 server on `:4000` with `GET /api/v1/health` (`TODO:` for Better Auth, RBAC, Mongoose, and domain routes) |
+| `apps/web` | `web` | **Auth & UI ready** | Better Auth React client, `AppShell`, 4 role dashboards (`/student`, `/faculty`, `/admin`, `/officer`), `/[role]/profile`, and `/[role]/users` backed by TanStack Query + Zustand |
+| `apps/api` | `@acadia/api` | **Auth & RBAC ready** | Express 5 server on `:4000` with Better Auth (`/api/auth/*`), `GET/PATCH /api/v1/me`, `/api/v1/users`, `GET /api/v1/departments`, and `/api/v1/health/ready` |
 | `apps/worker` | `@acadia/worker` | **Initial shell** | Node/TS entrypoint logging registered queue names (`TODO:` for BullMQ + Redis processors) |
 | `apps/ml-service` | `@acadia/ml-service` | **Initial shell** | Python FastAPI app on `:8000` with `GET /health` (`TODO:` for extraction, clustering, forecast, and placement models) |
+| `packages/config` | `@acadia/config` | **Ready** | Rate limits, AI defaults, attendance & grading constants |
 | `packages/types` | `@acadia/types` | **Ready** | Shared domain enums, API envelope, and citation types |
-| `packages/permissions` | `@acadia/permissions` | **Ready** | Role permissions, `NAV_ITEMS`, and resource-level policy helpers |
+| `packages/permissions` | `@acadia/permissions` | **Ready** | Role permissions, `NAV_ITEMS`, resource policies, and Better Auth `ac` / `acRoles` |
+| `packages/validators` | `@acadia/validators` | **Ready** | Shared Zod input & query schemas |
+| `packages/server-core` | `@acadia/server-core` | **Auth core ready** | Env validation, MongoDB/Mongoose models, Upstash Redis rate limiter, Mailer, and actor scope |
 | `packages/ui` | `@acadia/ui` | **Ready** | Design-system primitives, forms, Recharts wrappers, and Sonner toasts |
 
 ---
@@ -33,12 +36,17 @@ AcadiaSphere is a Turborepo monorepo combining a role-aware Next.js frontend wit
 | **Python** | `3.11+` (`3.13` recommended) | Required only if running `apps/ml-service` |
 | **Git** | Any recent version | Work on `dev/*` branches (`main` is protected) |
 
-### Future / Optional Services (Not Required Yet)
-The following backing services will be required later when backend, worker, and AI/ML pipelines replace the `TODO:` stubs:
-- **MongoDB** (Atlas or local) — primary database for Express API & Better Auth
-- **Redis** (Upstash or local) — BullMQ job queues & rate limiting
-- **Qdrant** — vector store for Academic Copilot & grievance clustering
-- **Ollama** (`qwen2.5:3b` and `nomic-embed-text`) — local LLM & embeddings
+### Required Cloud / Backing Services (for Auth & API)
+- **MongoDB Atlas** (`MONGODB_URI`) — primary database for Better Auth & `UserProfile`
+- **Redis / Upstash** (`REDIS_URL`) — rate limiting & cache
+- **Google OAuth** (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, optional) — set Authorized Redirect URI to `http://localhost:4000/api/auth/callback/google`
+- **SMTP** (optional) — leave `SMTP_HOST` empty in dev to print verification/reset emails to the API console
+
+### Future / Optional Services (for AI, Storage & ML Pipelines)
+The following backing services will be required later when document, AI, and ML pipelines are wired:
+- **Qdrant Cloud** — vector store for Academic Copilot & grievance clustering
+- **Cloudflare R2** — S3-compatible object storage for uploaded documents
+- **Ollama / LLM Provider** — local or cloud LLM & embeddings
 - **Tesseract OCR** — scanned PDF/image text extraction in `ml-service`
 
 ---
@@ -71,40 +79,27 @@ FinalYearProject/
 pnpm install
 ```
 
-### 2. Run and Test the Web Frontend (`apps/web`)
-Copy the example env file if you haven't already:
+### 2. Configure Environment & Bootstrap Admin
+1. Copy `apps/api/.env.example` to `apps/api/.env` and fill in `MONGODB_URI`, `REDIS_URL`, `BETTER_AUTH_SECRET`, and optional `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+2. Copy `apps/web/.env.example` to `apps/web/.env.local`.
+3. Bootstrap the initial `institution_admin` account:
+   ```bash
+   pnpm --filter @acadia/api seed:admin
+   ```
+
+### 3. Run API & Web Together
 ```bash
-cp apps/web/.env.example apps/web/.env.local
-```
-Start the web dev server:
-```bash
+pnpm --filter @acadia/api dev
 pnpm --filter web dev
 ```
-Open <http://localhost:3000> in your browser and test the implemented routes:
+Open <http://localhost:3000> in your browser:
+- Sign in at `/login` with the bootstrapped `institution_admin` credentials (or Google OAuth).
+- Visit `/admin/users` to create `student`, `faculty`, and `placement_officer` accounts.
+- Role dashboards (`/student`, `/faculty`, `/admin`, `/officer`), `/[role]/profile`, and `/[role]/users` enforce session + role permissions via Better Auth and MongoDB.
 
-- **Auth Pages** (submit buttons trigger `TODO:` toast notifications):
-  - `/login` — Sign in UI
-  - `/register` — Account registration UI & email verification preview
-  - `/forgot-password` — Password reset request UI
-  - `/reset-password` — Invalid/expired token state
-  - `/reset-password?token=demo` — Choose new password form
-- **Role Dashboards & Profile** (rendered with mock personas & sample analytics):
-  - `/student` — Student Dashboard (`OrbitRings`, risks, practice/grievances/copilot stats, weakest topics)
-  - `/faculty` — Faculty Dashboard (subject cards, drafts, assigned complaints)
-  - `/admin` — Institution Admin Dashboard (institution stats, attention list, role & department breakdowns)
-  - `/officer` — Placement Officer Dashboard (readiness bands, missing skills, department readiness)
-  - `/student/profile` (or `/faculty/profile`, `/admin/profile`, `/officer/profile`) — Profile details & password form
+> Note: Sidebar links to unimplemented sub-pages (e.g., `/student/twin`, `/student/documents`, `/admin/structure`) will show the 404 page until those feature modules are added.
 
-> Note: Sidebar links to unimplemented sub-pages (e.g., `/student/twin`, `/student/documents`, `/admin/users`) will show the 404 page until those feature modules are added.
-
-### 3. Run the Shell Backend Services (Optional)
-
-- **API Shell (`:4000`):**
-  ```bash
-  cp apps/api/.env.example apps/api/.env
-  pnpm --filter @acadia/api dev
-  # Test: http://localhost:4000/api/v1/health
-  ```
+### 4. Run the Shell Worker & ML Services (Optional)
 - **Worker Shell:**
   ```bash
   cp apps/worker/.env.example apps/worker/.env

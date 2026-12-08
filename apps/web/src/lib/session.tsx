@@ -2,23 +2,18 @@
 
 import { hasPermission, type Permission } from "@acadia/permissions";
 import type { UserRole } from "@acadia/types";
-import { useToast } from "@acadia/ui";
-import { useRouter } from "next/navigation";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import { MOCK_USERS } from "./mock-data";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { UNAUTHENTICATED_EVENT } from "./api";
+import { authClient } from "./auth-client";
 
 export interface Me {
   id: string;
   email: string;
   name: string;
   role: UserRole;
+  active?: boolean;
   rollNumber: string | null;
   semester: number | null;
   phone: string | null;
@@ -43,45 +38,74 @@ export function useSession(): SessionValue {
 }
 
 /**
- * Frontend-only SessionProvider for UI preview.
- * Resolves a mock persona matching `initialRole` (derived from the `[role]` route segment).
+ * Uses Better Auth's `authClient.useSession()` directly for authentication, role, and profile data.
+ * Redirects anonymous visitors to `/login`. Real enforcement stays on the API.
  */
-export function SessionProvider({
-  initialRole = "student",
-  children,
-}: {
-  initialRole?: UserRole;
-  fallback?: ReactNode;
-  children: ReactNode;
-}) {
+export function SessionProvider({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const router = useRouter();
-  const toast = useToast();
-  const [overrides, setOverrides] = useState<Partial<Record<UserRole, Me>>>({});
+  const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const { data: session, isPending, error, refetch } = authClient.useSession();
 
-  const user = overrides[initialRole] ?? MOCK_USERS[initialRole];
+  const toLogin = useCallback(() => router.replace(`/login?next=${encodeURIComponent(pathname)}`), [router, pathname]);
 
-  const reload = useCallback(async () => {
-    // TODO: <Fetch authenticated user from GET /api/v1/me and update session state>
-    setOverrides((prev) => ({ ...prev }));
-  }, []);
+  const user = (session?.user as Me | undefined) ?? null;
+
+  useEffect(() => {
+    if (!isPending && !user && !error) {
+      toLogin();
+    }
+  }, [isPending, user, error, toLogin]);
+
+  useEffect(() => {
+    const h = () => toLogin();
+    window.addEventListener(UNAUTHENTICATED_EVENT, h);
+    return () => window.removeEventListener(UNAUTHENTICATED_EVENT, h);
+  }, [toLogin]);
 
   const signOut = useCallback(async () => {
-    // TODO: <Call authClient.signOut() and clear server session cookies>
-    toast.info("TODO: <Implement sign out>");
+    await authClient.signOut().catch(() => undefined);
+    queryClient.clear();
     router.replace("/login");
-  }, [router, toast]);
+  }, [queryClient, router]);
 
-  const value = useMemo<SessionValue>(
-    () => ({
-      user,
-      can: (...perms) => perms.some((p) => hasPermission(user.role, p)),
-      reload,
-      signOut,
-    }),
+  const reload = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
+
+  const value = useMemo<SessionValue | null>(
+    () =>
+      user && user.active !== false
+        ? {
+            user,
+            can: (...perms) => perms.some((p) => hasPermission(user.role, p)),
+            reload,
+            signOut,
+          }
+        : null,
     [user, reload, signOut],
   );
 
-  return (
-    <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
-  );
+  if (error || (user && user.active === false)) {
+    const disabled = user?.active === false;
+    return (
+      <div className="mx-auto mt-24 max-w-md px-6 text-center" role="alert">
+        <h1 className="font-display text-xl font-semibold">
+          {disabled ? "This account can’t sign in" : "We couldn't load your account"}
+        </h1>
+        <p className="mt-2 text-sm text-ink-2">
+          {disabled ? "This account has been deactivated. Contact your administrator." : (error?.message ?? "Please try again.")}
+        </p>
+        <button
+          type="button"
+          className="mt-4 rounded-md border border-line-strong px-4 py-2 text-sm"
+          onClick={() => (disabled ? void signOut() : void reload())}
+        >
+          {disabled ? "Back to sign in" : "Try again"}
+        </button>
+      </div>
+    );
+  }
+  if (!value) return <>{fallback}</>;
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
