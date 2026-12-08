@@ -225,6 +225,8 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
+  apps/ml-service: {}
+
   apps/web:
     dependencies:
       '@acadia/permissions':
@@ -297,6 +299,22 @@ importers:
       typescript:
         specifier: ^5
         version: 5.9.3
+
+  apps/worker:
+    dependencies:
+      '@acadia/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.7
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@7.0.2)
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   packages/permissions:
     dependencies:

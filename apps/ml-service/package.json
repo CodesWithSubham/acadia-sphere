@@ -1,0 +1,9 @@
+{
+  "name": "@acadia/ml-service",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "install:py": "node run.mjs install",
+    "dev": "node run.mjs dev"
+  }
+}
