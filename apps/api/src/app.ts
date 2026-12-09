@@ -6,8 +6,10 @@ import helmet from "helmet";
 import type { AppContext } from "./context";
 import { errorHandler, notFoundHandler } from "./http/errors";
 import { authenticate, csrfGuard, rateLimit, requestId } from "./http/helpers";
+import { adminRoutes } from "./routes/admin";
 import { healthRoutes } from "./routes/health";
 import { meRoutes } from "./routes/me";
+import { recordsRoutes } from "./routes/records";
 import { structureRoutes } from "./routes/structure";
 import { userRoutes } from "./routes/users";
 
@@ -45,6 +47,8 @@ export function createApp(ctx: AppContext): Express {
   v1.use(meRoutes());
   v1.use(userRoutes());
   v1.use(structureRoutes());
+  v1.use(recordsRoutes());
+  v1.use(adminRoutes());
   app.use("/api/v1", v1);
 
   app.use(notFoundHandler);

@@ -524,6 +524,7 @@ export const MOCK_ADMIN_INSTITUTION = {
 };
 
 export const MOCK_ADMIN_JOBS = {
+  jobs: [],
   summary: { queued: 2, active: 1, completed: 312, failed: 2 },
 };
 

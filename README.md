@@ -12,8 +12,8 @@ AcadiaSphere is a Turborepo monorepo combining a role-aware Next.js frontend wit
 
 | App / Package | Name | Status | Details |
 | --- | --- | --- | --- |
-| `apps/web` | `web` | **Auth & UI ready** | Better Auth React client, `AppShell`, 4 role dashboards (`/student`, `/faculty`, `/admin`, `/officer`), `/[role]/profile`, and `/[role]/users` backed by TanStack Query + Zustand |
-| `apps/api` | `@acadia/api` | **Auth & RBAC ready** | Express 5 server on `:4000` with Better Auth (`/api/auth/*`), `GET/PATCH /api/v1/me`, `/api/v1/users`, `GET /api/v1/departments`, and `/api/v1/health/ready` |
+| `apps/web` | `web` | **Eval 1 UI ready** | Better Auth React client, `AppShell`, 4 role dashboards, live Tier A pages (`/[role]/users`, `/[role]/structure`, `/[role]/students`, `/[role]/audit`, `/[role]/profile`), and mock-data UI (`TODO:` stubs) for all remaining sidebar routes (0 dead links) |
+| `apps/api` | `@acadia/api` | **Auth & Tier A ready** | Express 5 server on `:4000` with Better Auth (`/api/auth/*`), `/api/v1/me`, `/api/v1/users`, `/api/v1/departments`, `/courses`, `/subjects`, `/academic-sessions`, `/enrollments`, `/faculty-assignments`, `/students`, `/admin/audit`, and `/api/v1/health/ready` |
 | `apps/worker` | `@acadia/worker` | **Initial shell** | Node/TS entrypoint logging registered queue names (`TODO:` for BullMQ + Redis processors) |
 | `apps/ml-service` | `@acadia/ml-service` | **Initial shell** | Python FastAPI app on `:8000` with `GET /health` (`TODO:` for extraction, clustering, forecast, and placement models) |
 | `packages/config` | `@acadia/config` | **Ready** | Rate limits, AI defaults, attendance & grading constants |
@@ -95,9 +95,8 @@ pnpm --filter web dev
 Open <http://localhost:3000> in your browser:
 - Sign in at `/login` with the bootstrapped `institution_admin` credentials (or Google OAuth).
 - Visit `/admin/users` to create `student`, `faculty`, and `placement_officer` accounts.
-- Role dashboards (`/student`, `/faculty`, `/admin`, `/officer`), `/[role]/profile`, and `/[role]/users` enforce session + role permissions via Better Auth and MongoDB.
-
-> Note: Sidebar links to unimplemented sub-pages (e.g., `/student/twin`, `/student/documents`, `/admin/structure`) will show the 404 page until those feature modules are added.
+- Role dashboards (`/student`, `/faculty`, `/admin`, `/officer`), `/[role]/profile`, `/[role]/users`, `/[role]/structure`, `/[role]/students`, and `/[role]/audit` enforce session + role permissions via Better Auth and MongoDB Atlas.
+- All remaining sidebar pages (`documents`, `copilot`, `assessments`, `grievances`, `placement`, `twin`, `diagnostics`, `knowledge`, `settings`, `jobs`) render with sample data and `TODO:` action stubs so there are zero 404s across all 4 roles.
 
 ### 4. Run the Shell Worker & ML Services (Optional)
 - **Worker Shell:**
