@@ -1,10 +1,10 @@
 "use client";
 
-import { AdminDashboard } from "@/features/dashboard/admin";
-import { FacultyDashboard } from "@/features/dashboard/faculty";
-import { OfficerDashboard } from "@/features/dashboard/officer";
-import { StudentDashboard } from "@/features/dashboard/student";
 import { useSession } from "@/lib/session";
+import { AdminDashboard } from "./_components/admin";
+import { FacultyDashboard } from "./_components/faculty";
+import { OfficerDashboard } from "./_components/officer";
+import { StudentDashboard } from "./_components/student";
 
 export default function RoleHome() {
   const { user } = useSession();

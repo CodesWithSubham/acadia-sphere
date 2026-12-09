@@ -10,7 +10,7 @@ import {
   type Tone,
 } from "@acadia/ui";
 import type { ReactNode } from "react";
-import type { Loaded } from "@/lib/api";
+import type { ApiQueryState } from "@/hooks/queries";
 import { humanize } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
@@ -20,7 +20,7 @@ export function Async<T>({
   children,
   skeleton,
 }: {
-  state: Loaded<T>;
+  state: ApiQueryState<T>;
   children: (data: T) => ReactNode;
   skeleton?: ReactNode;
 }) {

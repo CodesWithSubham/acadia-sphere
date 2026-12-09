@@ -1,23 +1,15 @@
 "use client";
 
-import {
-  BarList,
-  buttonClasses,
-  Card,
-  CardBody,
-  CardHeader,
-  Stat,
-} from "@acadia/ui";
+import { BarList, buttonClasses, Card, CardBody, CardHeader, Stat } from "@acadia/ui";
 import Link from "next/link";
 import { Async, CardSkeleton } from "@/components/common";
-import { fmtNum, fmtPct, humanize } from "@/lib/format";
 import {
-  MOCK_ADMIN_INSTITUTION,
-  MOCK_ADMIN_JOBS,
-  MOCK_ADMIN_SYSTEM,
-  MOCK_DEPARTMENTS,
-  mockLoaded,
-} from "@/lib/mock-data";
+  useAdminJobsQuery,
+  useAdminSystemQuery,
+  useDepartmentsQuery,
+  useInstitutionAnalyticsQuery,
+} from "@/hooks/queries";
+import { fmtNum, fmtPct, humanize } from "@/lib/format";
 import { ROLE_LABEL, roleHome } from "@/lib/roles";
 import { useSession } from "@/lib/session";
 import { AttentionList, StatRow, Welcome } from "./shared";
@@ -54,11 +46,7 @@ interface Institution {
 }
 interface System {
   dependencies: Record<string, boolean>;
-  ai: {
-    ollamaReachable: boolean;
-    chatModelInstalled: boolean;
-    embeddingModelInstalled: boolean;
-  };
+  ai: { ollamaReachable: boolean; chatModelInstalled: boolean; embeddingModelInstalled: boolean };
 }
 
 const hours = (h: number | null) =>
@@ -67,20 +55,14 @@ const hours = (h: number | null) =>
 export function AdminDashboard() {
   const { user } = useSession();
   const home = roleHome(user.role);
-  // TODO: <Fetch live institution analytics via useApi<Institution>("/analytics/institution")>
-  const inst = mockLoaded<Institution>(MOCK_ADMIN_INSTITUTION);
-  // TODO: <Fetch departments via useApi<{ id: string; name: string; code: string }[]>("/departments")>
-  const depts = mockLoaded(MOCK_DEPARTMENTS);
-  // TODO: <Fetch jobs summary via useApi<{ summary: Record<string, number> }>("/admin/jobs", { pageSize: 1 }, { pollMs: 30000 })>
-  const jobs = mockLoaded<{ summary: Record<string, number> }>(MOCK_ADMIN_JOBS);
-  // TODO: <Fetch system status via useApi<System>("/admin/system", undefined, { pollMs: 30000 })>
-  const system = mockLoaded<System>(MOCK_ADMIN_SYSTEM);
-  const deptName = (id: string | null) =>
-    depts.data?.find((d) => d.id === id)?.code ?? "No department";
+  const inst = useInstitutionAnalyticsQuery<Institution>();
+  const depts = useDepartmentsQuery();
+  const jobs = useAdminJobsQuery<{ summary: Record<string, number> }>({ pageSize: 1 });
+  const system = useAdminSystemQuery<System>();
+  const deptName = (id: string | null) => depts.data?.find((d) => d.id === id)?.code ?? "No department";
 
   const down = system.data
-    ? Object.values(system.data.dependencies).filter((up) => !up).length +
-      (system.data.ai.ollamaReachable ? 0 : 1)
+    ? Object.values(system.data.dependencies).filter((up) => !up).length + (system.data.ai.ollamaReachable ? 0 : 1)
     : 0;
 
   return (
@@ -88,18 +70,12 @@ export function AdminDashboard() {
       <Welcome subtitle="Bengal Institute of Technology at a glance." />
       <Async state={inst} skeleton={<CardSkeleton rows={4} />}>
         {(d) => {
-          const waiting =
-            (d.grievances.byStatus.submitted ?? 0) +
-            (d.grievances.byStatus.pending_review ?? 0);
+          const waiting = (d.grievances.byStatus.submitted ?? 0) + (d.grievances.byStatus.pending_review ?? 0);
           const activeUsers = Object.values(d.users).reduce((a, b) => a + b, 0);
           return (
             <>
               <StatRow>
-                <Stat
-                  label="Active users"
-                  value={fmtNum(activeUsers)}
-                  hint={`${fmtNum(d.students)} students`}
-                />
+                <Stat label="Active users" value={fmtNum(activeUsers)} hint={`${fmtNum(d.students)} students`} />
                 <Stat
                   label="Open complaints"
                   value={d.grievances.open}
@@ -108,11 +84,7 @@ export function AdminDashboard() {
                 />
                 <Stat
                   label="Below attendance requirement"
-                  value={
-                    d.attendance.studentsWithData
-                      ? fmtNum(d.attendance.belowThreshold)
-                      : "—"
-                  }
+                  value={d.attendance.studentsWithData ? fmtNum(d.attendance.belowThreshold) : "—"}
                   hint={
                     d.attendance.studentsWithData
                       ? `of ${fmtNum(d.attendance.studentsWithData)} students, under ${d.attendance.thresholdPercent}%`
@@ -122,11 +94,7 @@ export function AdminDashboard() {
                 />
                 <Stat
                   label="Average CGPA"
-                  value={
-                    d.academics.averageCgpa === null
-                      ? "—"
-                      : fmtNum(d.academics.averageCgpa, 2)
-                  }
+                  value={d.academics.averageCgpa === null ? "—" : fmtNum(d.academics.averageCgpa, 2)}
                   hint={`${fmtNum(d.academics.studentsWithBacklogs)} with backlogs`}
                 />
               </StatRow>
@@ -152,9 +120,7 @@ export function AdminDashboard() {
                       },
                       {
                         key: "docs-wait",
-                        count:
-                          (d.documents.pending ?? 0) +
-                          (d.documents.processing ?? 0),
+                        count: (d.documents.pending ?? 0) + (d.documents.processing ?? 0),
                         text: "documents are still being read",
                         href: `${home}/documents`,
                       },
@@ -174,10 +140,7 @@ export function AdminDashboard() {
                       {
                         key: "down",
                         count: down,
-                        text:
-                          down === 1
-                            ? "service is not reachable"
-                            : "services are not reachable",
+                        text: down === 1 ? "service is not reachable" : "services are not reachable",
                         href: `${home}/jobs`,
                         tone: "danger",
                       },
@@ -189,10 +152,7 @@ export function AdminDashboard() {
                     title="People"
                     description="Active accounts by role."
                     actions={
-                      <Link
-                        href={`${home}/users`}
-                        className={buttonClasses("secondary", "sm")}
-                      >
+                      <Link href={`${home}/users`} className={buttonClasses("secondary", "sm")}>
                         Manage users
                       </Link>
                     }
@@ -202,9 +162,7 @@ export function AdminDashboard() {
                       items={Object.entries(d.users)
                         .sort((a, b) => b[1] - a[1])
                         .map(([role, n]) => ({
-                          label:
-                            ROLE_LABEL[role as keyof typeof ROLE_LABEL] ??
-                            humanize(role),
+                          label: ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? humanize(role),
                           value: n,
                         }))}
                     />
@@ -219,9 +177,7 @@ export function AdminDashboard() {
                 />
                 <CardBody>
                   {d.academics.byDepartment.length === 0 ? (
-                    <p className="text-sm text-ink-3">
-                      No results recorded yet.
-                    </p>
+                    <p className="text-sm text-ink-3">No results recorded yet.</p>
                   ) : (
                     <BarList
                       max={10}
@@ -243,10 +199,7 @@ export function AdminDashboard() {
                   <CardHeader
                     title="Complaints by status"
                     actions={
-                      <Link
-                        href={`${home}/grievances`}
-                        className={buttonClasses("secondary", "sm")}
-                      >
+                      <Link href={`${home}/grievances`} className={buttonClasses("secondary", "sm")}>
                         Open grievances
                       </Link>
                     }
@@ -268,41 +221,29 @@ export function AdminDashboard() {
                     title="Learning material"
                     description="Documents and assessments across every subject."
                     actions={
-                      <Link
-                        href={`${home}/documents`}
-                        className={buttonClasses("secondary", "sm")}
-                      >
+                      <Link href={`${home}/documents`} className={buttonClasses("secondary", "sm")}>
                         Open documents
                       </Link>
                     }
                   />
                   <CardBody className="space-y-4">
                     <div>
-                      <div className="mb-1.5 text-[13px] font-medium text-ink-2">
-                        Documents
-                      </div>
+                      <div className="mb-1.5 text-[13px] font-medium text-ink-2">Documents</div>
                       {Object.keys(d.documents).length === 0 ? (
                         <p className="text-sm text-ink-3">None yet.</p>
                       ) : (
                         <BarList
-                          items={Object.entries(d.documents).map(([s, n]) => ({
-                            label: humanize(s),
-                            value: n,
-                          }))}
+                          items={Object.entries(d.documents).map(([s, n]) => ({ label: humanize(s), value: n }))}
                         />
                       )}
                     </div>
                     <div>
-                      <div className="mb-1.5 text-[13px] font-medium text-ink-2">
-                        Assessments
-                      </div>
+                      <div className="mb-1.5 text-[13px] font-medium text-ink-2">Assessments</div>
                       {Object.keys(d.assessments).length === 0 ? (
                         <p className="text-sm text-ink-3">None yet.</p>
                       ) : (
                         <BarList
-                          items={Object.entries(d.assessments).map(
-                            ([s, n]) => ({ label: humanize(s), value: n }),
-                          )}
+                          items={Object.entries(d.assessments).map(([s, n]) => ({ label: humanize(s), value: n }))}
                         />
                       )}
                     </div>
@@ -310,8 +251,8 @@ export function AdminDashboard() {
                 </Card>
               </div>
               <p className="mt-4 text-xs text-ink-3">
-                Attendance rate used: {fmtPct(d.attendance.thresholdPercent)}{" "}
-                minimum. Change it under Policies and settings.
+                Attendance rate used: {fmtPct(d.attendance.thresholdPercent)} minimum. Change it under Policies and
+                settings.
               </p>
             </>
           );

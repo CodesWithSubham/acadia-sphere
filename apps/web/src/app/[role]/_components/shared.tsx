@@ -13,17 +13,13 @@ const greeting = () => {
 export function Welcome({ subtitle }: { subtitle?: ReactNode }) {
   const { user } = useSession();
   // “Dr. Meera Banerjee” should be greeted as Dr. Banerjee-style text, not “Dr.”: use the first word that isn't a title.
-  const first =
-    user.name.split(" ").find((w) => !/^(dr|prof|mr|mrs|ms)\.?$/i.test(w)) ??
-    user.name;
+  const first = user.name.split(" ").find((w) => !/^(dr|prof|mr|mrs|ms)\.?$/i.test(w)) ?? user.name;
   return (
     <div className="mb-7">
       <h1 className="font-display text-[30px] font-semibold leading-tight tracking-tight sm:text-[34px]">
         {greeting()}, {first}
       </h1>
-      {subtitle ? (
-        <p className="mt-1.5 text-[15px] text-ink-2">{subtitle}</p>
-      ) : null}
+      {subtitle ? <p className="mt-1.5 text-[15px] text-ink-2">{subtitle}</p> : null}
     </div>
   );
 }
@@ -40,12 +36,7 @@ export interface AttentionItem {
 /** A short list of things that need a person, only shown when there are any. */
 export function AttentionList({ items }: { items: AttentionItem[] }) {
   const open = items.filter((i) => i.count > 0);
-  if (open.length === 0)
-    return (
-      <p className="px-5 py-4 text-sm text-ink-2">
-        Nothing is waiting for you right now.
-      </p>
-    );
+  if (open.length === 0) return <p className="px-5 py-4 text-sm text-ink-2">Nothing is waiting for you right now.</p>;
   return (
     <ul className="divide-y divide-line">
       {open.map((i) => (
@@ -70,10 +61,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
 export function StatRow({ children }: { children: ReactNode }) {
   return (
     <Card className="mb-5">
-      <section
-        aria-label="Summary"
-        className="grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4"
-      >
+      <section aria-label="Summary" className="grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">
         {children}
       </section>
     </Card>

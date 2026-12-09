@@ -1,19 +1,9 @@
 "use client";
 
-import {
-  Alert,
-  Button,
-  Card,
-  CardBody,
-  CardHeader,
-  Checkbox,
-  Input,
-  PageHeader,
-  Textarea,
-  useToast,
-} from "@acadia/ui";
+import { Alert, Button, Card, CardBody, CardHeader, Checkbox, Input, PageHeader, Textarea, useToast } from "@acadia/ui";
 import { useState, type FormEvent } from "react";
 import { Detail } from "@/components/common";
+import { useUpdateProfileMutation } from "@/hooks/queries";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useSession, type Me } from "@/lib/session";
 
@@ -28,37 +18,26 @@ export function ProfilePage() {
       />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-5">
-          <DetailsCard
-            key={`${user.name}|${user.phone}|${user.bio}|${user.rollNumber}|${user.semester}`}
-            user={user}
-          />
+          <DetailsCard key={`${user.name}|${user.phone}|${user.bio}|${user.rollNumber}|${user.semester}`} user={user} />
           <PasswordCard />
         </div>
         <Card className="self-start">
-          <CardHeader
-            title="Your account"
-            description="Set by your institution."
-          />
+          <CardHeader title="Your account" description="Set by your institution." />
           <CardBody>
             <dl className="space-y-3">
               <Detail label="Email">{user.email}</Detail>
               <Detail label="Role">{ROLE_LABEL[user.role]}</Detail>
               <Detail label="Department">
-                {user.department
-                  ? `${user.department.name} (${user.department.code})`
-                  : "Not set"}
+                {user.department ? `${user.department.name} (${user.department.code})` : "Not set"}
               </Detail>
               {user.role === "student" ? (
                 <Detail label="Course">
-                  {user.course
-                    ? `${user.course.name} (${user.course.code})`
-                    : "Not enrolled yet"}
+                  {user.course ? `${user.course.name} (${user.course.code})` : "Not enrolled yet"}
                 </Detail>
               ) : null}
             </dl>
             <p className="mt-4 text-[13px] text-ink-3">
-              Need a change to your role, department or email? Ask an
-              administrator.
+              Need a change to your role, department or email? Ask an administrator.
             </p>
           </CardBody>
         </Card>
@@ -68,57 +47,50 @@ export function ProfilePage() {
 }
 
 function DetailsCard({ user }: { user: Me }) {
-  const toast = useToast();
+  const { reload } = useSession();
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phone ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
   const [rollNumber, setRollNumber] = useState(user.rollNumber ?? "");
-  const [semester, setSemester] = useState(
-    user.semester ? String(user.semester) : "",
-  );
-  const [busy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [semester, setSemester] = useState(user.semester ? String(user.semester) : "");
   const isStudent = user.role === "student";
 
   const body: Record<string, unknown> = {};
   if (name.trim() !== user.name) body.name = name.trim();
   if (phone.trim() !== (user.phone ?? "")) body.phone = phone.trim();
   if (bio.trim() !== (user.bio ?? "")) body.bio = bio.trim();
-  if (isStudent && rollNumber.trim() !== (user.rollNumber ?? ""))
-    body.rollNumber = rollNumber.trim();
-  if (
-    isStudent &&
-    semester !== (user.semester ? String(user.semester) : "") &&
-    semester !== ""
-  )
+  if (isStudent && rollNumber.trim() !== (user.rollNumber ?? "")) body.rollNumber = rollNumber.trim();
+  if (isStudent && semester !== (user.semester ? String(user.semester) : "") && semester !== "")
     body.semester = Number(semester);
   const dirty = Object.keys(body).length > 0;
 
+  const save = useUpdateProfileMutation();
+  const errs = save.error?.fieldErrors ?? {};
   const semesterOk =
-    semester === "" ||
-    (Number.isInteger(Number(semester)) &&
-      Number(semester) >= 1 &&
-      Number(semester) <= 12);
+    semester === "" || (Number.isInteger(Number(semester)) && Number(semester) >= 1 && Number(semester) <= 12);
   const ready = dirty && name.trim().length >= 2 && semesterOk;
-
-  function saveProfile(e: FormEvent) {
-    e.preventDefault();
-    if (!ready || busy) return;
-    // TODO: <Save profile changes via PATCH /api/v1/me and reload session>
-    setError(null);
-    toast.info("TODO: <Implement save profile>");
-  }
 
   return (
     <Card>
       <CardHeader title="Details" />
       <CardBody>
-        <form className="space-y-4" onSubmit={saveProfile}>
-          {error ? <Alert tone="danger">{error}</Alert> : null}
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ready && !save.busy) {
+              void save.run(body).then((res) => {
+                if (res) void reload();
+              });
+            }
+          }}
+        >
+          {save.error && !Object.keys(errs).length ? <Alert tone="danger">{save.error.message}</Alert> : null}
           <Input
             label="Full name"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            error={errs.name}
             required
             autoComplete="name"
           />
@@ -127,6 +99,7 @@ function DetailsCard({ user }: { user: Me }) {
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            error={errs.phone}
             maxLength={20}
             autoComplete="tel"
             hint="Optional."
@@ -137,6 +110,7 @@ function DetailsCard({ user }: { user: Me }) {
                 label="Roll number"
                 value={rollNumber}
                 onChange={(e) => setRollNumber(e.target.value)}
+                error={errs.rollNumber}
                 maxLength={40}
               />
               <Input
@@ -146,7 +120,7 @@ function DetailsCard({ user }: { user: Me }) {
                 max={12}
                 value={semester}
                 onChange={(e) => setSemester(e.target.value)}
-                error={semesterOk ? undefined : "Use a number from 1 to 12."}
+                error={errs.semester ?? (semesterOk ? undefined : "Use a number from 1 to 12.")}
               />
             </div>
           ) : null}
@@ -154,12 +128,13 @@ function DetailsCard({ user }: { user: Me }) {
             label="About you"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
+            error={errs.bio}
             maxLength={500}
             rows={3}
             hint={`${bio.length} of 500 characters.`}
           />
           <div className="flex gap-3">
-            <Button type="submit" loading={busy} disabled={!ready}>
+            <Button type="submit" loading={save.busy} disabled={!ready}>
               Save profile
             </Button>
             {dirty ? (
@@ -172,7 +147,7 @@ function DetailsCard({ user }: { user: Me }) {
                   setBio(user.bio ?? "");
                   setRollNumber(user.rollNumber ?? "");
                   setSemester(user.semester ? String(user.semester) : "");
-                  setError(null);
+                  save.clear();
                 }}
               >
                 Discard changes
@@ -194,11 +169,7 @@ function PasswordCard() {
   const [busy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mismatch = confirm.length > 0 && confirm !== next;
-  const ready =
-    current.length > 0 &&
-    next.length >= 10 &&
-    next === confirm &&
-    next !== current;
+  const ready = current.length > 0 && next.length >= 10 && next === confirm && next !== current;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

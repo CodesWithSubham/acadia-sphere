@@ -1,28 +1,15 @@
 "use client";
 
-import {
-  Badge,
-  buttonClasses,
-  Card,
-  CardBody,
-  CardHeader,
-  EmptyState,
-  Stat,
-} from "@acadia/ui";
+import { Badge, buttonClasses, Card, CardBody, CardHeader, EmptyState, Stat } from "@acadia/ui";
 import Link from "next/link";
 import { Async, CardSkeleton, StatusBadge } from "@/components/common";
 import { useSubjects, type SubjectOption } from "@/components/pickers";
+import { useAssessmentsQuery, useGrievancesQuery, useSubjectAnalyticsQuery } from "@/hooks/queries";
 import { fmtDate, fmtNum, fmtPct } from "@/lib/format";
-import {
-  MOCK_FACULTY_DRAFTS,
-  MOCK_FACULTY_GRIEVANCES,
-  MOCK_SUBJECT_ANALYTICS,
-  mockLoaded,
-} from "@/lib/mock-data";
 import { roleHome } from "@/lib/roles";
 import { useSession } from "@/lib/session";
-import type { AssessmentRow } from "@/features/assessments/shared";
-import { statusLabel, type GrievanceRow } from "@/features/grievances/shared";
+import type { AssessmentRow } from "@/app/[role]/assessments/_components/shared";
+import { statusLabel, type GrievanceRow } from "@/app/[role]/grievances/_components/shared";
 import { AttentionList, StatRow, Welcome } from "./shared";
 
 interface SubjectAnalytics {
@@ -35,11 +22,7 @@ interface SubjectAnalytics {
     watch: number;
     thresholdPercent: number;
   };
-  assessments: {
-    published: number;
-    attempts: number;
-    averagePercent: number | null;
-  };
+  assessments: { published: number; attempts: number; averagePercent: number | null };
   weakestTopics: { topic: string; averageScore: number; students: number }[];
   strongestTopics: { topic: string; averageScore: number; students: number }[];
   privacy: string;
@@ -49,14 +32,9 @@ export function FacultyDashboard() {
   const { user } = useSession();
   const home = roleHome(user.role);
   const subjects = useSubjects();
-  // TODO: <Fetch draft assessments via useApi<AssessmentRow[]>("/assessments", { status: "draft", pageSize: 5 })>
-  const drafts = mockLoaded<AssessmentRow[]>(MOCK_FACULTY_DRAFTS);
-  // TODO: <Fetch assigned grievances via useApi<GrievanceRow[]>("/grievances", { pageSize: 20 })>
-  const complaints = mockLoaded<GrievanceRow[]>(MOCK_FACULTY_GRIEVANCES);
-  const mine =
-    complaints.data?.filter(
-      (g) => g.status === "assigned" || g.status === "in_progress",
-    ) ?? [];
+  const drafts = useAssessmentsQuery<AssessmentRow[]>({ status: "draft", pageSize: 5 });
+  const complaints = useGrievancesQuery<GrievanceRow[]>({ pageSize: 20 });
+  const mine = complaints.data?.filter((g) => g.status === "assigned" || g.status === "in_progress") ?? [];
   const unanswered = mine.filter((g) => g.status === "assigned");
 
   return (
@@ -70,10 +48,7 @@ export function FacultyDashboard() {
       />
 
       <StatRow>
-        <Stat
-          label="Subjects you teach"
-          value={subjects.data ? subjects.data.length : "—"}
-        />
+        <Stat label="Subjects you teach" value={subjects.data ? subjects.data.length : "—"} />
         <Stat
           label="Drafts to review"
           value={drafts.data ? (drafts.meta?.total ?? drafts.data.length) : "—"}
@@ -83,18 +58,13 @@ export function FacultyDashboard() {
         <Stat
           label="Complaints assigned to you"
           value={complaints.data ? mine.length : "—"}
-          hint={
-            complaints.data ? `${unanswered.length} not started` : undefined
-          }
+          hint={complaints.data ? `${unanswered.length} not started` : undefined}
           tone={unanswered.length > 0 ? "warn" : undefined}
         />
         <Stat
           label="Documents"
           value={
-            <Link
-              href={`${home}/documents`}
-              className="text-[18px] underline-offset-2 hover:underline"
-            >
+            <Link href={`${home}/documents`} className="text-[18px] underline-offset-2 hover:underline">
               Manage
             </Link>
           }
@@ -108,8 +78,7 @@ export function FacultyDashboard() {
           rows.length === 0 ? (
             <Card>
               <EmptyState title="No subjects assigned yet">
-                An administrator assigns subjects to you. Until then there’s
-                nothing to show here.
+                An administrator assigns subjects to you. Until then there’s nothing to show here.
               </EmptyState>
             </Card>
           ) : (
@@ -148,10 +117,7 @@ export function FacultyDashboard() {
             title="Complaints assigned to you"
             actions={
               mine.length ? (
-                <Link
-                  href={`${home}/grievances`}
-                  className={buttonClasses("secondary", "sm")}
-                >
+                <Link href={`${home}/grievances`} className={buttonClasses("secondary", "sm")}>
                   Open all
                 </Link>
               ) : undefined
@@ -161,9 +127,7 @@ export function FacultyDashboard() {
             <Async state={complaints} skeleton={<CardSkeleton rows={2} />}>
               {() =>
                 mine.length === 0 ? (
-                  <p className="px-5 py-4 text-sm text-ink-2">
-                    None right now.
-                  </p>
+                  <p className="px-5 py-4 text-sm text-ink-2">None right now.</p>
                 ) : (
                   <ul className="divide-y divide-line">
                     {mine.slice(0, 5).map((g) => (
@@ -173,20 +137,11 @@ export function FacultyDashboard() {
                           className="block px-5 py-3 text-sm hover:bg-surface-2 focus-visible:bg-surface-2"
                         >
                           <div className="flex items-center justify-between gap-3">
-                            <span className="font-medium text-ink">
-                              {g.referenceId}
-                            </span>
-                            <StatusBadge
-                              status={g.status}
-                              label={statusLabel(g.status)}
-                            />
+                            <span className="font-medium text-ink">{g.referenceId}</span>
+                            <StatusBadge status={g.status} label={statusLabel(g.status)} />
                           </div>
-                          <p className="mt-1 line-clamp-2 text-ink-2">
-                            {g.summary ?? g.description}
-                          </p>
-                          <p className="mt-1 text-xs text-ink-3">
-                            Raised {fmtDate(g.createdAt)}
-                          </p>
+                          <p className="mt-1 line-clamp-2 text-ink-2">{g.summary ?? g.description}</p>
+                          <p className="mt-1 text-xs text-ink-3">Raised {fmtDate(g.createdAt)}</p>
                         </Link>
                       </li>
                     ))}
@@ -201,30 +156,8 @@ export function FacultyDashboard() {
   );
 }
 
-function SubjectCard({
-  subject,
-  home,
-}: {
-  subject: SubjectOption;
-  home: string;
-}) {
-  // TODO: <Fetch live subject analytics via useApi<SubjectAnalytics>(`/analytics/subjects/${subject.id}`)>
-  const analyticsData = MOCK_SUBJECT_ANALYTICS[subject.id] ?? {
-    academicSession: "2026-27",
-    enrolledStudents: 0,
-    attendance: {
-      recorded: 0,
-      averagePercent: null,
-      shortage: 0,
-      watch: 0,
-      thresholdPercent: 75,
-    },
-    assessments: { published: 0, attempts: 0, averagePercent: null },
-    weakestTopics: [],
-    strongestTopics: [],
-    privacy: "",
-  };
-  const a = mockLoaded<SubjectAnalytics>(analyticsData);
+function SubjectCard({ subject, home }: { subject: SubjectOption; home: string }) {
+  const a = useSubjectAnalyticsQuery<SubjectAnalytics>(subject.id);
   return (
     <Card>
       <CardHeader
@@ -236,10 +169,7 @@ function SubjectCard({
           </>
         }
         actions={
-          <Link
-            href={`${home}/students`}
-            className={buttonClasses("secondary", "sm")}
-          >
+          <Link href={`${home}/students`} className={buttonClasses("secondary", "sm")}>
             Students
             <span className="sr-only"> in {subject.name}</span>
           </Link>
@@ -253,20 +183,12 @@ function SubjectCard({
                 <Stat label="Students" value={d.enrolledStudents} />
                 <Stat
                   label="Avg attendance"
-                  value={
-                    d.attendance.averagePercent === null
-                      ? "—"
-                      : fmtPct(d.attendance.averagePercent)
-                  }
+                  value={d.attendance.averagePercent === null ? "—" : fmtPct(d.attendance.averagePercent)}
                   hint={d.attendance.recorded ? undefined : "Not recorded yet"}
                 />
                 <Stat
                   label="Avg quiz score"
-                  value={
-                    d.assessments.averagePercent === null
-                      ? "—"
-                      : fmtPct(d.assessments.averagePercent)
-                  }
+                  value={d.assessments.averagePercent === null ? "—" : fmtPct(d.assessments.averagePercent)}
                   hint={`${fmtNum(d.assessments.attempts)} attempts, ${d.assessments.published} published`}
                 />
               </div>
@@ -274,33 +196,24 @@ function SubjectCard({
                 <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
                   {d.attendance.shortage > 0 ? (
                     <Badge tone="danger">
-                      {d.attendance.shortage} below{" "}
-                      {d.attendance.thresholdPercent}%
+                      {d.attendance.shortage} below {d.attendance.thresholdPercent}%
                     </Badge>
                   ) : null}
                   {d.attendance.watch > 0 ? (
-                    <Badge tone="warn">
-                      {d.attendance.watch} close to the limit
-                    </Badge>
+                    <Badge tone="warn">{d.attendance.watch} close to the limit</Badge>
                   ) : null}
                 </p>
               ) : null}
               <div>
-                <div className="mb-1.5 text-[13px] font-medium text-ink-2">
-                  Topics students find hardest
-                </div>
+                <div className="mb-1.5 text-[13px] font-medium text-ink-2">Topics students find hardest</div>
                 {d.weakestTopics.length === 0 ? (
                   <p className="text-sm text-ink-3">
-                    Not enough results yet. Topic averages need at least 3
-                    students.
+                    Not enough results yet. Topic averages need at least 3 students.
                   </p>
                 ) : (
                   <ul className="space-y-1.5 text-sm">
                     {d.weakestTopics.slice(0, 3).map((t) => (
-                      <li
-                        key={t.topic}
-                        className="flex items-baseline justify-between gap-3"
-                      >
+                      <li key={t.topic} className="flex items-baseline justify-between gap-3">
                         <span className="min-w-0 text-ink">{t.topic}</span>
                         <span className="shrink-0 tabular-nums text-ink-2">
                           {fmtPct(t.averageScore)} · {t.students} students

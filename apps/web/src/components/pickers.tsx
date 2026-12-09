@@ -2,7 +2,7 @@
 
 import { Select } from "@acadia/ui";
 import type { SelectHTMLAttributes } from "react";
-import { MOCK_SUBJECTS, mockLoaded } from "@/lib/mock-data";
+import { useSubjectsQuery } from "@/hooks/queries";
 
 export interface SubjectOption {
   id: string;
@@ -15,8 +15,7 @@ export interface SubjectOption {
 
 /** Subjects the signed-in user is allowed to see (students: enrolled, faculty: assigned, admins: all). */
 export function useSubjects() {
-  // TODO: <Fetch subjects from GET /api/v1/subjects?pageSize=200>
-  return mockLoaded(MOCK_SUBJECTS);
+  return useSubjectsQuery<SubjectOption[]>({ pageSize: 200 });
 }
 
 export function SubjectSelect({
@@ -35,18 +34,8 @@ export function SubjectSelect({
 } & Omit<SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange">) {
   const subjects = useSubjects();
   return (
-    <Select
-      label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      required={required}
-      {...rest}
-    >
-      {allLabel !== undefined ? (
-        <option value="">{allLabel}</option>
-      ) : (
-        <option value="">Choose a subject</option>
-      )}
+    <Select label={label} value={value} onChange={(e) => onChange(e.target.value)} required={required} {...rest}>
+      {allLabel !== undefined ? <option value="">{allLabel}</option> : <option value="">Choose a subject</option>}
       {subjects.data?.map((s) => (
         <option key={s.id} value={s.id}>
           {s.code} · {s.name}

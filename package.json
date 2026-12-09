@@ -5,6 +5,8 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
+    "ml:install": "pnpm --filter @acadia/ml-service run install:py",
+    "ml:dev": "pnpm --filter @acadia/ml-service dev",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "typecheck": "turbo run typecheck"
   },

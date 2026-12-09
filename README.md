@@ -1,159 +1,142 @@
-# Turborepo starter
+# AcadiaSphere
 
-This Turborepo starter is maintained by the Turborepo core team.
+**An AI-powered, integrated student and campus management platform** (Bengal Institute of Technology final-year project).
 
-## Using this example
+AcadiaSphere is a Turborepo monorepo combining a role-aware Next.js frontend with Express API, BullMQ worker, and Python FastAPI ML services.
 
-Run the following command:
+---
 
-```sh
-npx create-turbo@latest
+## Current Project Status
+
+> **Active Development:** The repository currently provides the **frontend UI** (with mock data and `TODO: <>` stubs on actions) alongside **runnable initial shells** for the backend services:
+
+| App / Package | Name | Status | Details |
+| --- | --- | --- | --- |
+| `apps/web` | `web` | **Frontend UI ready** | Auth pages, `AppShell`, 4 role dashboards (`/student`, `/faculty`, `/admin`, `/officer`), and `/[role]/profile` backed by TanStack Query + Zustand + mock data (`TODO:` on API/auth actions) |
+| `apps/api` | `@acadia/api` | **Initial shell** | Minimal Express 5 server on `:4000` with `GET /api/v1/health` (`TODO:` for Better Auth, RBAC, Mongoose, and domain routes) |
+| `apps/worker` | `@acadia/worker` | **Initial shell** | Node/TS entrypoint logging registered queue names (`TODO:` for BullMQ + Redis processors) |
+| `apps/ml-service` | `@acadia/ml-service` | **Initial shell** | Python FastAPI app on `:8000` with `GET /health` (`TODO:` for extraction, clustering, forecast, and placement models) |
+| `packages/types` | `@acadia/types` | **Ready** | Shared domain enums, API envelope, and citation types |
+| `packages/permissions` | `@acadia/permissions` | **Ready** | Role permissions, `NAV_ITEMS`, and resource-level policy helpers |
+| `packages/ui` | `@acadia/ui` | **Ready** | Design-system primitives, forms, Recharts wrappers, and Sonner toasts |
+
+---
+
+## Prerequisites & System Requirements
+
+### Required Now (for Frontend UI & Shell Apps)
+
+| Tool | Required Version | Notes |
+| --- | --- | --- |
+| **Node.js** | `>= 24` | Required by root `package.json` (`engines.node`) |
+| **pnpm** | `12.4.2` | Enable via `corepack enable` or install globally (`npm i -g pnpm@12.4.2`) |
+| **Python** | `3.11+` (`3.13` recommended) | Required only if running `apps/ml-service` |
+| **Git** | Any recent version | Work on `dev/*` branches (`main` is protected) |
+
+### Future / Optional Services (Not Required Yet)
+The following backing services will be required later when backend, worker, and AI/ML pipelines replace the `TODO:` stubs:
+- **MongoDB** (Atlas or local) — primary database for Express API & Better Auth
+- **Redis** (Upstash or local) — BullMQ job queues & rate limiting
+- **Qdrant** — vector store for Academic Copilot & grievance clustering
+- **Ollama** (`qwen2.5:3b` and `nomic-embed-text`) — local LLM & embeddings
+- **Tesseract OCR** — scanned PDF/image text extraction in `ml-service`
+
+---
+
+## Repository Layout
+
+```text
+FinalYearProject/
+├── apps/
+│   ├── web/            Next.js 16 (App Router) frontend (:3000)
+│   ├── api/            Express 5 API shell (:4000)
+│   ├── worker/         Background job worker shell
+│   └── ml-service/     Python FastAPI ML service shell (:8000)
+├── packages/
+│   ├── types/          Shared TypeScript enums & API contracts
+│   ├── permissions/    Role permissions & navigation definitions
+│   └── ui/             Shared UI components (Tailwind v4, Recharts, Sonner)
+├── package.json        Root Turborepo scripts & workspace config
+├── pnpm-workspace.yaml Workspace package globs
+├── turbo.json          Turborepo task pipeline
+└── AGENTS.md           Turborepo & AI agent documentation rules
 ```
 
-## What's inside?
+---
 
-This Turborepo includes the following packages/apps:
+## Quick Start & How to Test
 
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+### 1. Install Node Dependencies
+```bash
+pnpm install
 ```
 
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+### 2. Run and Test the Web Frontend (`apps/web`)
+Copy the example env file if you haven't already:
+```bash
+cp apps/web/.env.example apps/web/.env.local
 ```
-
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
+Start the web dev server:
+```bash
+pnpm --filter web dev
 ```
+Open <http://localhost:3000> in your browser and test the implemented routes:
 
-Without global `turbo`:
+- **Auth Pages** (submit buttons trigger `TODO:` toast notifications):
+  - `/login` — Sign in UI
+  - `/register` — Account registration UI & email verification preview
+  - `/forgot-password` — Password reset request UI
+  - `/reset-password` — Invalid/expired token state
+  - `/reset-password?token=demo` — Choose new password form
+- **Role Dashboards & Profile** (rendered with mock personas & sample analytics):
+  - `/student` — Student Dashboard (`OrbitRings`, risks, practice/grievances/copilot stats, weakest topics)
+  - `/faculty` — Faculty Dashboard (subject cards, drafts, assigned complaints)
+  - `/admin` — Institution Admin Dashboard (institution stats, attention list, role & department breakdowns)
+  - `/officer` — Placement Officer Dashboard (readiness bands, missing skills, department readiness)
+  - `/student/profile` (or `/faculty/profile`, `/admin/profile`, `/officer/profile`) — Profile details & password form
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+> Note: Sidebar links to unimplemented sub-pages (e.g., `/student/twin`, `/student/documents`, `/admin/users`) will show the 404 page until those feature modules are added.
 
-### Develop
+### 3. Run the Shell Backend Services (Optional)
 
-To develop all apps and packages, run the following command:
+- **API Shell (`:4000`):**
+  ```bash
+  cp apps/api/.env.example apps/api/.env
+  pnpm --filter @acadia/api dev
+  # Test: http://localhost:4000/api/v1/health
+  ```
+- **Worker Shell:**
+  ```bash
+  cp apps/worker/.env.example apps/worker/.env
+  pnpm --filter @acadia/worker dev
+  ```
+- **ML Service Shell (`:8000`, requires Python 3.11+):**
+  ```bash
+  cp apps/ml-service/.env.example apps/ml-service/.env
+  pnpm ml:install
+  pnpm ml:dev
+  # Test: http://localhost:8000/health
+  ```
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+---
 
-```sh
-cd my-turborepo
-turbo dev
-```
+## Common Commands
 
-Without global `turbo`, use your package manager:
+| Command | Description |
+| --- | --- |
+| `pnpm install` | Install all Node workspace dependencies |
+| `pnpm --filter web dev` | Run only the Next.js frontend on `:3000` |
+| `pnpm dev` | Run all Node apps in parallel via Turborepo |
+| `pnpm build` | Build all packages and Node apps |
+| `pnpm typecheck` | Run TypeScript (`tsc --noEmit`) across all workspaces |
+| `pnpm --filter web lint` | Run ESLint on `apps/web` |
+| `pnpm ml:install` | Create `apps/ml-service/.venv` and install Python dependencies |
+| `pnpm ml:dev` | Start the FastAPI ML service shell on `:8000` |
+| `pnpm format` | Format `.ts`, `.tsx`, and `.md` files with Prettier |
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
+---
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Git & Branching Workflow
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+- `main` is protected — **do not commit or push directly to `main`**.
+- Create or switch to a personal/feature branch (e.g., `dev/<your-name>` or `feat/<feature-name>`) before committing changes.

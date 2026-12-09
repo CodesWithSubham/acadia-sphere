@@ -2,8 +2,8 @@ import type { UserRole } from "@acadia/types";
 import type { Loaded } from "@/lib/api";
 import type { Me } from "@/lib/session";
 import type { SubjectOption } from "@/components/pickers";
-import type { AssessmentRow } from "@/features/assessments/shared";
-import type { GrievanceRow } from "@/features/grievances/shared";
+import type { AssessmentRow } from "@/app/[role]/assessments/_components/shared";
+import type { GrievanceRow } from "@/app/[role]/grievances/_components/shared";
 
 /** Helper to wrap static frontend-only data in the same `Loaded<T>` contract used by `<Async>`. */
 export function mockLoaded<T>(data: T, reload?: () => void): Loaded<T> {

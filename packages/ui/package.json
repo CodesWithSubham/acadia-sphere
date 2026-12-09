@@ -19,6 +19,8 @@
     "@types/react-dom": "^19.2.0"
   },
   "dependencies": {
-    "cn": "^0.4.0"
+    "cn": "^0.5.2",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8"
   }
 }
