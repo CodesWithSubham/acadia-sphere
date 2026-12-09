@@ -41,6 +41,7 @@ export function withQuery(path: string, query?: Query): string {
   return s ? `${path}${path.includes("?") ? "&" : "?"}${s}` : path;
 }
 
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 export const UNAUTHENTICATED_EVENT = "acadia:unauthenticated";
 
 /** One entry point for every API call: JSON envelope in, typed result or `ApiError` out. */
@@ -54,10 +55,10 @@ export async function request<T>(
     signal?: AbortSignal;
   } = {},
 ): Promise<ApiResult<T>> {
-  const url = withQuery(`/api/v1${path}`, opts.query);
+  const url = withQuery(`${API_BASE_URL}/api/v1${path}`, opts.query);
   const init: RequestInit = {
     method,
-    credentials: "same-origin",
+    credentials: "include",
     headers: { accept: "application/json" },
   };
   if (opts.signal) init.signal = opts.signal;

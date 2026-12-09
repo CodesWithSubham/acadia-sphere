@@ -7,9 +7,10 @@ import {
   useQueryClient,
   type QueryKey,
   type UseMutationOptions,
+  type UseQueryOptions,
 } from "@tanstack/react-query";
 import { useCallback } from "react";
-import type { ApiError, ApiResult } from "@/lib/api";
+import { api, type ApiError, type ApiResult } from "@/lib/api";
 
 export type QueryParams = Record<string, string | number | boolean | undefined | null>;
 
@@ -21,6 +22,49 @@ export interface ApiQueryState<T> {
   refreshing: boolean;
   reload: () => void;
   set: (next: T) => void;
+}
+
+export function useApiQuery<T>(
+  queryKey: QueryKey,
+  path: string | null,
+  params?: QueryParams,
+  options?: Omit<UseQueryOptions<ApiResult<T>, ApiError>, "queryKey" | "queryFn" | "enabled"> & {
+    enabled?: boolean;
+  },
+): ApiQueryState<T> {
+  const queryClient = useQueryClient();
+  const enabled = path !== null && (options?.enabled ?? true);
+
+  const q = useQuery<ApiResult<T>, ApiError>({
+    queryKey,
+    queryFn: ({ signal }) => api.get<T>(path!, params, signal),
+    enabled,
+    ...options,
+  });
+
+  const reload = useCallback(() => {
+    void q.refetch();
+  }, [q]);
+
+  const set = useCallback(
+    (next: T) => {
+      queryClient.setQueryData<ApiResult<T>>(queryKey, (old) => ({
+        data: next,
+        meta: old?.meta,
+      }));
+    },
+    [queryClient, queryKey],
+  );
+
+  return {
+    data: q.data?.data,
+    meta: q.data?.meta,
+    error: q.error ?? undefined,
+    loading: enabled && q.isPending,
+    refreshing: q.isFetching && !q.isPending,
+    reload,
+    set,
+  };
 }
 
 /**

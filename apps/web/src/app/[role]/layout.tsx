@@ -9,11 +9,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 
 function Loading() {
   return (
-    <div
-      className="mx-auto max-w-3xl space-y-4 px-6 py-16"
-      aria-busy="true"
-      aria-label="Loading"
-    >
+    <div className="mx-auto max-w-3xl space-y-4 px-6 py-16" aria-busy="true" aria-label="Loading">
       <Skeleton className="h-8 w-56" />
       <Skeleton className="h-40" />
     </div>
@@ -36,7 +32,7 @@ export default function RoleLayout({ children }: { children: ReactNode }) {
   const { role } = useParams<{ role: string }>();
   if (!(role in SLUG_ROLE)) notFound();
   return (
-    <SessionProvider initialRole={SLUG_ROLE[role]} fallback={<Loading />}>
+    <SessionProvider fallback={<Loading />}>
       <RoleGuard slug={role}>{children}</RoleGuard>
     </SessionProvider>
   );

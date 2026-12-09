@@ -1,7 +1,10 @@
-export { useMockQuery, useApiMutation, type ApiQueryState, type QueryParams } from "./base";
+export { useApiQuery, useMockQuery, useApiMutation, type ApiQueryState, type QueryParams } from "./base";
 export * from "./use-profile";
 export * from "./use-notifications";
 export * from "./use-academics";
+export * from "./use-documents";
+export * from "./use-knowledge";
+export * from "./use-copilot";
 export * from "./use-assessments";
 export * from "./use-grievances";
 export * from "./use-students";

@@ -1,15 +1,45 @@
 "use client";
 
-import { MOCK_DEPARTMENTS, MOCK_SUBJECTS } from "@/lib/mock-data";
+import type { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { useMockQuery, type QueryParams } from "./base";
+import { useApiMutation, useApiQuery, type QueryParams } from "./base";
 
 export function useDepartmentsQuery<T = { id: string; name: string; code: string }[]>() {
-  // TODO: <Fetch departments from GET /api/v1/departments>
-  return useMockQuery<T>(queryKeys.academics.departments(), MOCK_DEPARTMENTS as unknown as T);
+  return useApiQuery<T>(queryKeys.academics.departments(), "/departments");
 }
 
-export function useSubjectsQuery<T = unknown[]>(params?: QueryParams) {
-  // TODO: <Fetch subjects from GET /api/v1/subjects>
-  return useMockQuery<T>(queryKeys.academics.subjects(params), MOCK_SUBJECTS as unknown as T);
+export function useCoursesQuery<T = unknown[]>(params?: QueryParams) {
+  return useApiQuery<T>(queryKeys.academics.courses(params), "/courses", params);
+}
+
+export function useSubjectsQuery<T = unknown[]>(params?: QueryParams, enabled = true) {
+  return useApiQuery<T>(
+    queryKeys.academics.subjects(params),
+    enabled ? "/subjects" : null,
+    params,
+  );
+}
+
+export function useSessionsQuery<T = unknown[]>() {
+  return useApiQuery<T>(queryKeys.academics.sessions(), "/academic-sessions");
+}
+
+export function useEnrolmentsQuery<T = unknown[]>(params?: QueryParams, enabled = true) {
+  return useApiQuery<T>(
+    queryKeys.academics.enrolments(params),
+    enabled ? "/enrollments" : null,
+    params,
+  );
+}
+
+export function useFacultyAssignmentsQuery<T = unknown[]>(params?: QueryParams) {
+  return useApiQuery<T>(queryKeys.academics.teaching(params), "/faculty-assignments", params);
+}
+
+export function useAcademicMutation<TData = unknown, TVariables = void>(
+  fn: (variables: TVariables) => ReturnType<typeof api.post<TData>>,
+) {
+  return useApiMutation<TData, TVariables>(fn, {
+    invalidate: [queryKeys.academics.all],
+  });
 }

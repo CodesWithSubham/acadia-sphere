@@ -1,11 +1,6 @@
 "use client";
 
-import type {
-  ClusterStatus,
-  GrievanceCategory,
-  GrievanceStatus,
-  Priority,
-} from "@acadia/types";
+import type { ClusterStatus, GrievanceCategory, GrievanceStatus, Priority } from "@acadia/types";
 import { Badge, type Tone } from "@acadia/ui";
 import { humanize } from "@/lib/format";
 import { roleHome } from "@/lib/roles";
@@ -86,8 +81,7 @@ export const STATUS_LABEL: Partial<Record<GrievanceStatus, string>> = {
   rejected: "Rejected",
   closed: "Closed",
 };
-export const statusLabel = (s: string) =>
-  STATUS_LABEL[s as GrievanceStatus] ?? humanize(s);
+export const statusLabel = (s: string) => STATUS_LABEL[s as GrievanceStatus] ?? humanize(s);
 
 /** Plain description of what moving to each status does, shown beside the action. */
 export const ACTION_LABEL: Partial<Record<GrievanceStatus, string>> = {
@@ -102,25 +96,12 @@ export const ACTION_LABEL: Partial<Record<GrievanceStatus, string>> = {
 };
 
 /** These changes must come with a written reason. The API enforces it too; this just asks up front. */
-export const needsNote = (from: GrievanceStatus, to: GrievanceStatus) =>
-  to === "rejected" || (from === "resolved" && to === "in_progress");
+export const needsNote = (from: GrievanceStatus, to: GrievanceStatus) => to === "rejected" || (from === "resolved" && to === "in_progress");
 
-export const PRIORITY_TONE: Record<Priority, Tone> = {
-  high: "danger",
-  medium: "warn",
-  low: "sea",
-};
-export const PRIORITY_LABEL: Record<Priority, string> = {
-  high: "High",
-  medium: "Medium",
-  low: "Low",
-};
+export const PRIORITY_TONE: Record<Priority, Tone> = { high: "danger", medium: "warn", low: "sea" };
+export const PRIORITY_LABEL: Record<Priority, string> = { high: "High", medium: "Medium", low: "Low" };
 
-export function PriorityBadge({
-  value,
-}: {
-  value: Priority | null | undefined;
-}) {
+export function PriorityBadge({ value }: { value: Priority | null | undefined }) {
   if (!value) return <span className="text-ink-3">—</span>;
   return <Badge tone={PRIORITY_TONE[value]}>{PRIORITY_LABEL[value]}</Badge>;
 }
@@ -132,13 +113,7 @@ export const CLUSTER_STATUS_LABEL: Record<ClusterStatus, string> = {
   resolved: "Resolved",
   rejected: "Rejected",
 };
-export const CLUSTER_TONE: Record<ClusterStatus, Tone> = {
-  suggested: "warn",
-  approved: "brand",
-  in_progress: "sea",
-  resolved: "ok",
-  rejected: "neutral",
-};
+export const CLUSTER_TONE: Record<ClusterStatus, Tone> = { suggested: "warn", approved: "brand", in_progress: "sea", resolved: "ok", rejected: "neutral" };
 
 export function useGrievancesBase(): string {
   const { user } = useSession();
@@ -150,5 +125,4 @@ export function useIssuesBase(): string {
   return `${roleHome(user.role)}/issues`;
 }
 
-export const snippet = (s: string, n = 140) =>
-  s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`;
+export const snippet = (s: string, n = 140) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`);

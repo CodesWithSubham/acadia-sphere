@@ -1,17 +1,9 @@
 "use client";
 
-import {
-  BLOOM_LEVELS,
-  DIFFICULTIES,
-  type AssessmentKind,
-  type BloomLevel,
-  type Difficulty,
-  type KnowledgeNodeLevel,
-  type QuestionType,
-} from "@acadia/types";
+import { BLOOM_LEVELS, DIFFICULTIES, type AssessmentKind, type BloomLevel, type Difficulty, type KnowledgeNodeLevel, type QuestionType } from "@acadia/types";
 import { Badge, Checkbox, Skeleton } from "@acadia/ui";
 import { useMemo } from "react";
-import { useApi } from "@/lib/api";
+import { useKnowledgeTreeQuery } from "@/hooks/queries";
 import { roleHome } from "@/lib/roles";
 import { useSession } from "@/lib/session";
 
@@ -36,20 +28,9 @@ export interface AssessmentRow {
   publishedAt: string | null;
   createdBy: string;
   createdAt: string;
-  generation: {
-    error: string | null;
-    model?: string | null;
-    promptVersion?: string | null;
-    rejectedCount?: number;
-    rejectionReasons?: string[];
-  };
+  generation: { error: string | null; model?: string | null; promptVersion?: string | null; rejectedCount?: number; rejectionReasons?: string[] };
   attemptCount?: number;
-  myLatestAttempt?: {
-    id: string;
-    status: AttemptStatus;
-    percent: number | null;
-    submittedAt: string | null;
-  } | null;
+  myLatestAttempt?: { id: string; status: AttemptStatus; percent: number | null; submittedAt: string | null } | null;
 }
 
 export type AttemptStatus = "in_progress" | "submitted" | "expired";
@@ -88,30 +69,10 @@ export interface StaffQuestion extends StudentQuestion {
 }
 
 // labels
-export const KIND_LABEL: Record<AssessmentKind, string> = {
-  quiz: "Quiz",
-  practice: "Practice",
-  viva: "Viva",
-  assignment: "Assignment",
-};
-export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
-  mcq: "Multiple choice",
-  viva: "Viva question",
-  concept: "Concept question",
-};
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  easy: "Easy",
-  medium: "Medium",
-  hard: "Hard",
-};
-export const BLOOM_LABEL: Record<BloomLevel, string> = {
-  remember: "Remember",
-  understand: "Understand",
-  apply: "Apply",
-  analyze: "Analyse",
-  evaluate: "Evaluate",
-  create: "Create",
-};
+export const KIND_LABEL: Record<AssessmentKind, string> = { quiz: "Quiz", practice: "Practice", viva: "Viva", assignment: "Assignment" };
+export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = { mcq: "Multiple choice", viva: "Viva question", concept: "Concept question" };
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+export const BLOOM_LABEL: Record<BloomLevel, string> = { remember: "Remember", understand: "Understand", apply: "Apply", analyze: "Analyse", evaluate: "Evaluate", create: "Create" };
 export const BLOOM_HINT: Record<BloomLevel, string> = {
   remember: "recall facts and definitions",
   understand: "explain ideas in your own words",
@@ -132,13 +93,7 @@ export function useAssessmentsBase(): string {
 export const isFreeText = (t: QuestionType) => t !== "mcq";
 
 export function DifficultyBadge({ value }: { value: Difficulty }) {
-  return (
-    <Badge
-      tone={value === "hard" ? "danger" : value === "medium" ? "warn" : "ok"}
-    >
-      {DIFFICULTY_LABEL[value]}
-    </Badge>
-  );
+  return <Badge tone={value === "hard" ? "danger" : value === "medium" ? "warn" : "ok"}>{DIFFICULTY_LABEL[value]}</Badge>;
 }
 
 // topic picker
@@ -176,49 +131,18 @@ export function flattenTopics(roots: TreeNode[]): TopicOption[] {
 }
 
 export function useTopicOptions(subjectId: string) {
-  const tree = useApi<Tree>(
-    subjectId ? `/knowledge/subjects/${subjectId}/tree` : null,
-  );
-  const options = useMemo(
-    () => (tree.data ? flattenTopics(tree.data.roots) : []),
-    [tree.data],
-  );
+  const tree = useKnowledgeTreeQuery<Tree>(subjectId || null);
+  const options = useMemo(() => (tree.data ? flattenTopics(tree.data.roots) : []), [tree.data]);
   return { options, loading: !!subjectId && tree.loading, error: tree.error };
 }
 
 /** Pick up to `max` topics from the subject's knowledge map. Choosing none covers the whole subject. */
-export function TopicPicker({
-  subjectId,
-  value,
-  onChange,
-  max,
-}: {
-  subjectId: string;
-  value: string[];
-  onChange: (ids: string[]) => void;
-  max: number;
-}) {
+export function TopicPicker({ subjectId, value, onChange, max }: { subjectId: string; value: string[]; onChange: (ids: string[]) => void; max: number }) {
   const { options, loading, error } = useTopicOptions(subjectId);
-  if (!subjectId)
-    return (
-      <p className="text-sm text-ink-3">
-        Choose a subject to pick topics from its knowledge map.
-      </p>
-    );
+  if (!subjectId) return <p className="text-sm text-ink-3">Choose a subject to pick topics from its knowledge map.</p>;
   if (loading) return <Skeleton className="h-24" />;
-  if (error)
-    return (
-      <p className="text-sm text-danger-text">
-        The topic list couldn’t be loaded: {error.message}
-      </p>
-    );
-  if (options.length === 0)
-    return (
-      <p className="text-sm text-ink-3">
-        This subject has no topics in its knowledge map yet, so questions will
-        cover the whole subject.
-      </p>
-    );
+  if (error) return <p className="text-sm text-danger-text">The topic list couldn’t be loaded: {error.message}</p>;
+  if (options.length === 0) return <p className="text-sm text-ink-3">This subject has no topics in its knowledge map yet, so questions will cover the whole subject.</p>;
   const full = value.length >= max;
   return (
     <div>
@@ -231,22 +155,14 @@ export function TopicPicker({
                 label={o.title}
                 checked={checked}
                 disabled={!checked && full}
-                onChange={(e) =>
-                  onChange(
-                    e.target.checked
-                      ? [...value, o.id]
-                      : value.filter((x) => x !== o.id),
-                  )
-                }
+                onChange={(e) => onChange(e.target.checked ? [...value, o.id] : value.filter((x) => x !== o.id))}
               />
             </div>
           );
         })}
       </div>
       <p className="mt-1.5 text-xs text-ink-3">
-        {value.length === 0
-          ? "Nothing selected: questions will cover the whole subject."
-          : `${value.length} of ${max} topics selected.`}
+        {value.length === 0 ? "Nothing selected: questions will cover the whole subject." : `${value.length} of ${max} topics selected.`}
         {full ? " That’s the most you can choose." : ""}
       </p>
     </div>
